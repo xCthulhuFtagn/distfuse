@@ -116,7 +116,7 @@ On `scikit-learn==1.8.0`, Stage 1 uses disk-backed mutual reachability and inter
 
 Inside each Stage-1 group of size $n \ge 12$ (groups with $n < 12$ stay a single cluster; each group $i$ uses a dedicated RNG `default_rng(100000 + i)`):
 
-1. Computes pairwise distances on raw group series (default `stage2=None` $\equiv$ `SpearmanDistance(lag="auto", denoise_window=7, preprocess=None)` averaged across channels without ECDF). Default cyclic shift tolerance is $L = \max(1, \operatorname{round}(10 \cdot T / 500))$ ($10$ at $T=500$, $40$ at $T=2000$).
+1. Computes pairwise distances on raw group series (default `stage2=None` $\equiv$ `SpearmanDistance(lag="auto", denoise_window=7, preprocess=None)` averaged across channels without ECDF). Default cyclic shift tolerance is $L = \max(1, \mathrm{round}(10 \cdot T / 500))$ ($10$ at $T=500$, $40$ at $T=2000$).
 2. **Label-free shift selection (`lag="auto_tune"`):** when `stage2=SpearmanDistance(lag="auto_tune", denoise_window=7, preprocess=None, candidate_lags=(0, 3, 10, 25))`, candidate lags are scaled proportionally to $T / 500$ and evaluated in a **single cumulative pass** via shifted-rank matrix products `r @ np.roll(r, ±s, axis=1).T` for $s = 0 \dots \max(L)$ (`SpearmanDistance.cumulative_pairwise`). The best candidate lag for each group is chosen without labels by maximizing `silhouette_core * core_frac * log2(K)`.
 3. Sweeps a geometric grid of up to 7 `min_cluster_size` values (5 when $n > 3000$) from $\max(5, n // 100)$ to $\max(6, n // 3)$ with `min_samples = max(3, round(log2(n)))` and HDBSCAN `"leaf"`, picking the midpoint of the longest plateau with adjacent core-ARI $\ge 0.8$.
 4. **Permutation-null gate:** shuffles upper-triangle distances 9 times (5 when $n > 3000$). The split is accepted only if it yields $\ge 2$ clusters and a higher core fraction than the maximum across shuffled matrices with $\ge 2$ clusters; otherwise the group remains intact.
@@ -136,7 +136,7 @@ Averaging distances across $D$ channels can pull background entities into fused 
 
 **Per-view `min_ms` scaling (`distfuse/cluster/models.py`):** Under PLSCAN auto-calibration (`min_cluster_size="auto"` etc.), if `background_min_cluster_size`/`background_min_samples` are left at `(30, 10)`, `(None, None)`, or `"auto"`, each view runs independent PLSCAN with the same `persistence_measure`. For $D \ge 2$ views, each view enforces a lower floor on `min_samples`:
 
-$$\text{min\_ms}(N, D) = \begin{cases} \text{None}, & D \le 1, \\ \max\!\bigl(3,\; \min(10,\; \operatorname{round}(\log_2 \max(8, N)))\bigr), & D \ge 2. \end{cases}$$
+$$\text{min\_ms}(N, D) = \begin{cases} \text{None}, & D \le 1, \\ \max\!\bigl(3,\; \min(10,\; \mathrm{round}(\log_2 \max(8, N)))\bigr), & D \ge 2. \end{cases}$$
 
 This compensates for the exponential $p^D$ decay in per-channel noise unanimity as $D$ grows. Per-view diagnostics are stored in `est.background_auto_`.
 
@@ -263,7 +263,7 @@ dist = ChannelDistance(
 - **`SpearmanDistance(lag=None, *, denoise_window=1, preprocess="log", candidate_lags=(0, 3, 10, 25))`**
   - `lag=None`: standard zero-lag Spearman.
   - `lag >= 0` (`int`): cyclic shift-tolerant kernel (`lag=0` uses the shift kernel with normalized ranks and $\rho=0$ on constant series; `lag=True` raises `ValueError`).
-  - `lag="auto"`: $\max(1, \operatorname{round}(10 \cdot T / 500))$.
+  - `lag="auto"`: $\max(1, \mathrm{round}(10 \cdot T / 500))$.
   - `lag="auto_tune"`: Stage-2 label-free lag selection over `candidate_lags` (scaled by $T / 500$) via single-pass `cumulative_pairwise(X)` (`r @ np.roll(r, ±s, axis=1).T`).
   - `resolved_lag(T)` returns the integer shift tolerance for length `T`.
 - **`ScatteringDistance(*, preprocess="log", J=None, Q=4)`** — `J=None` resolves to $\min(7, \lfloor \log_2 T \rfloor - 1)$; `embed(X)` returns z-normalized scattering features.

@@ -198,7 +198,7 @@ SYNTH_HOLDOUT3_SEEDS = [202699001, 202699002, 202699003, 202699004, 202699005]  
 
 Для чистой сигнальной панели $(X_{\text{sig}}, y_{\text{sig}})$ с $N_{\text{sig}}$ объектами целевая доля фона задаётся в итоговой смешанной выборке:
 
-$$f = \text{bg\_fraction} = \frac{N_{\text{bg}}}{N_{\text{sig}} + N_{\text{bg}}} \in \{0.0,\; 0.15,\; 0.30,\; 0.50\}, \qquad N_{\text{bg,target}} = \operatorname{round}\!\left(N_{\text{sig}} \cdot \frac{f}{1 - f}\right).$$
+$$f = \text{bg\_fraction} = \frac{N_{\text{bg}}}{N_{\text{sig}} + N_{\text{bg}}} \in \{0.0,\; 0.15,\; 0.30,\; 0.50\}, \qquad N_{\text{bg,target}} = \mathrm{round}\!\left(N_{\text{sig}} \cdot \frac{f}{1 - f}\right).$$
 
 **Seeds инъекции фона и стресса масштаба:**
 - **Public / dev:** `INJECTION_SEEDS_PUBLIC = [101, 202, 303]`, `SCALE_SEED_PUBLIC = 404`
@@ -232,8 +232,8 @@ $$f = \text{bg\_fraction} = \frac{N_{\text{bg}}}{N_{\text{sig}} + N_{\text{bg}}}
      $$x_{\text{bg}}[i, :, d] = \frac{x_{\text{raw}}[i, :, d] - \bar{x}_{\text{raw}}[i, d]}{\max(s_{\text{raw}}[i, d], 10^{-8})} \cdot \sigma_{j_i, d} + \mu_{j_i, d}.$$
 2. **`iaaft` (Iterative Amplitude Adjusted Fourier Transform, Schreiber & Schmitz 1996):**
    - Для каждого фонового объекта $i$ случайно выбирается опорный сигнал $i_{\text{ref}}$ из $X_{\text{sig}}$, и для каждого канала $d$ независимо строится IAAFT-суррогат с **`max_iter = 100`** и **`tol = 1e-6`**:
-     - фиксируются $s_{\text{sorted}} = \operatorname{sort}(s)$ и целевой спектр амплитуд $A = |\operatorname{rfft}(s)|$; старт $x^{(0)} = \text{rng.permutation}(s)$;
-     - на шаге $m = 1 \dots 100$: (a) $Y = \operatorname{rfft}(x^{(m-1)})$, $y_{\text{spec}} = \operatorname{irfft}(A \cdot Y / \max(|Y|, 10^{-12}),\, n=T)$ (с сохранением знака DC/Nyquist); (b) подстановка $s_{\text{sorted}}$ по рангам $y_{\text{spec}}$ (`mergesort`); (c) остановка при $\frac{\|x^{(m)} - x^{(m-1)}\|_2}{\|x^{(m-1)}\|_2 + 10^{-12}} < 10^{-6}$.
+     - фиксируются $s_{\text{sorted}} = \mathrm{sort}(s)$ и целевой спектр амплитуд $A = |\mathrm{rfft}(s)|$; старт $x^{(0)} = \text{rng.permutation}(s)$;
+     - на шаге $m = 1 \dots 100$: (a) $Y = \mathrm{rfft}(x^{(m-1)})$, $y_{\text{spec}} = \mathrm{irfft}(A \cdot Y / \max(|Y|, 10^{-12}),\, n=T)$ (с сохранением знака DC/Nyquist); (b) подстановка $s_{\text{sorted}}$ по рангам $y_{\text{spec}}$ (`mergesort`); (c) остановка при $\frac{\|x^{(m)} - x^{(m-1)}\|_2}{\|x^{(m-1)}\|_2 + 10^{-12}} < 10^{-6}$.
 3. **`singletons` (одиночки без двойников):**
    - **Инвариант `<= 1` объекта на `(dataset, class)`:** ни один донорный класс не повторяется.
    - Для UCR берётся $N_{\text{bg,actual}} = \min(N_{\text{bg,target}}, K_{\text{pool,1d}})$ одиночек из пула сплита с ресемплингом к $T$ и согласованием z-нормы.
