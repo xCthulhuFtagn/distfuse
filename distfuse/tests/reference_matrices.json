@@ -1,0 +1,68 @@
+{
+ "D=3 distractor w=(1, 2, 1) shift=False": {
+  "D": 3,
+  "scenario": "distractor",
+  "weights": [
+   1,
+   2,
+   1
+  ],
+  "shift": false,
+  "sha256": "a63144b532983ef4e5275a88bd10686892269ef290c5b0f12ffd4813a5ba8889"
+ },
+ "D=3 distractor w=(1, 1, 1) shift=False": {
+  "D": 3,
+  "scenario": "distractor",
+  "weights": [
+   1,
+   1,
+   1
+  ],
+  "shift": false,
+  "sha256": "f84ab27fda278292e82ec47d5024d684d4be0a43d27a2668c36d1b9b4e2015d7"
+ },
+ "D=3 distractor w=(3, 1, 1) shift=True": {
+  "D": 3,
+  "scenario": "distractor",
+  "weights": [
+   3,
+   1,
+   1
+  ],
+  "shift": true,
+  "sha256": "b2b2cda620039e232c091837d34b765a72204a4059cefb4634b7dc96e9b561d4"
+ },
+ "D=5 shared w=(1, 2, 1) shift=False": {
+  "D": 5,
+  "scenario": "shared",
+  "weights": [
+   1,
+   2,
+   1
+  ],
+  "shift": false,
+  "sha256": "45db858087908a84c0984d2e38fb45253c542309037733a282652f1e66cc1da3"
+ },
+ "D=5 shared w=(1, 1, 1) shift=False": {
+  "D": 5,
+  "scenario": "shared",
+  "weights": [
+   1,
+   1,
+   1
+  ],
+  "shift": false,
+  "sha256": "d870fff8f7d88434e0df0a65d96ff1563e3ba831a270bde4163764b049b56675"
+ },
+ "D=5 shared w=(3, 1, 1) shift=True": {
+  "D": 5,
+  "scenario": "shared",
+  "weights": [
+   3,
+   1,
+   1
+  ],
+  "shift": true,
+  "sha256": "018f8ddfeebecc48a4f7db2ebf7ed64362436cdcdaea78d64f4c307db28f9fc6"
+ }
+}

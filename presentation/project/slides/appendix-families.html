@@ -1,0 +1,16 @@
+<section id="appendix-families" data-transition="fade" style="background:#F6F3EC;color:#1F1D1A;font-family:'Inter', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;color:#A8452A;letter-spacing:1px">Приложение</p>
+<h2 style="font-family:'Source Serif 4', Georgia, serif;font-size:72px;font-weight:400;line-height:1.1;color:#1F1D1A">Наборы синтетики</h2>
+</div>
+<table style="font-size:24px;color:#1F1D1A;font-family:'Inter', Arial, sans-serif">
+<tr><th style="width:22%;text-align:left;font-weight:600;color:#6B665D">Набор</th><th style="width:34%;text-align:left;font-weight:600;color:#6B665D">Что проверяет</th><th style="width:20%;text-align:left;font-weight:600;color:#6B665D">Объектов</th><th style="width:12%;text-align:left;font-weight:600;color:#6B665D">Типов</th><th style="width:12%;text-align:left;font-weight:600;color:#6B665D">Рядов на объект</th></tr>
+<tr><td>Главный тест (HIST)</td><td>много типов объектов</td><td>4800 / 8800 / 20&#160;000</td><td>20 / 100 / 500</td><td>1 / 2 / 3</td></tr>
+<tr><td>Общий тип (shared)</td><td>тип виден в каждом ряду</td><td>960</td><td>20</td><td>1–32</td></tr>
+<tr><td>Ряд без сигнала (distractor)</td><td>тип виден только в одном ряду из нескольких</td><td>960</td><td>20</td><td>2–32</td></tr>
+<tr><td>Больше объектов</td><td>больше объектов на тип</td><td>480–3840</td><td>20</td><td>2</td></tr>
+<tr><td>Другая длина</td><td>ряды — суммы блоков точек, как дневные суммы → месячные</td><td>960</td><td>20</td><td>2</td></tr>
+</table>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#6B665D">Длина ряда 500 точек, в наборе «другая длина» — от 125 до 2000. Фон — 17% объектов во всех наборах, кроме главного теста с 2&#160;и&#160;3&#160;рядами: там 9% и 10%.</p>
+<aside>Наборы строит пакет: distfuse.datasets.synthetic (в 0.2.0 — distfuse.synthetic), генератор совпадает с ноутбуком побитово (README пакета, раздел 10.6). Главный тест — make_hist(D, seed), D = 1, 2, 3; общий тип и ряд без сигнала — make_scaling(D, "shared" или "distractor", seed, 40); больше объектов — make_scaling(2, "shared", seed, k), k = 20, 40, 80, 160; другая длина — aggregate(make_scaling(2, "shared", seed, 40, scale=4)[0], T), T = 125…2000.</aside>
+</section>

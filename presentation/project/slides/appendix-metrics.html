@@ -1,0 +1,18 @@
+<section id="appendix-metrics" data-transition="fade" style="background:#F6F3EC;color:#1F1D1A;font-family:'Inter', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;color:#A8452A;letter-spacing:1px">Приложение</p>
+<h2 style="font-family:'Source Serif 4', Georgia, serif;font-size:72px;font-weight:400;line-height:1.1;color:#1F1D1A">Метрики</h2>
+</div>
+<table style="font-size:24px;color:#1F1D1A;font-family:'Inter', Arial, sans-serif">
+<tr><th style="width:21%;text-align:left;font-weight:600;color:#6B665D">Метрика</th><th style="width:59%;text-align:left;font-weight:600;color:#6B665D">Как считается</th><th style="width:20%;text-align:left;font-weight:600;color:#6B665D">Где в колоде</th></tr>
+<tr><td><b>ARI «все»</b></td><td>Совпадение с истинными группами. Объект вне групп и истинный фон — каждый отдельная группа, так что фон в общей куче снижает оценку.</td><td>Синтетика</td></tr>
+<tr><td><b>Строгий ARI</b></td><td>Классический ARI: все объекты вне групп — одна группа, весь истинный фон — тоже одна.</td><td>Чужие данные</td></tr>
+<tr><td><b>ARI с раздачей групп</b></td><td>Строгий ARI, когда объект вне групп получает группу ближайших соседей, как у k-means.</td><td>Чужие данные, акции</td></tr>
+<tr><td><b>ARI по сигналам</b></td><td>ARI «все» только на объектах с истинным классом.</td><td>Заметки: синтетика</td></tr>
+<tr><td><b>F1 фона</b></td><td>Совпадение метки «фон» с истинным фоном; «не знаю» фоном не считается.</td><td>Отбор, приложение</td></tr>
+<tr><td><b>Фон в группах</b></td><td>Доля истинного фона, которой метод дал класс.</td><td>Приложение: синтетика</td></tr>
+<tr><td><b>Ошибки по большинству</b></td><td>Тип группы — по большинству; ошибка — объект в группе чужого типа.</td><td>Чужие ряды среди зданий</td></tr>
+<tr><td><b>Прирост к базе</b></td><td>Медиана разности ARI «все» с базой по 18 наборам; «N из 18» — где лучше базы.</td><td>Синтетика, приложение</td></tr>
+</table>
+<aside>Все метрики, кроме ошибок по большинству и прироста, — в distfuse.metrics; метки ответа: k ≥ 0 — класс, −1 — фон, −2 — «не знаю», истинный фон −1. ARI «все» — ari_all: singletonize делает каждый объект с меткой &lt; 0 (и в истине, и в ответе) кластером из одного. Строгий ARI — ari_strict: метки −1 и −2 ответа сливаются в один кластер, истинный фон — один кластер. ARI с раздачей групп — ari_strict после noise="assign" (только с background_rule=None). ARI по сигналам — ari_signal: ari_all на объектах с y ≥ 0. F1 фона — background_f1: F1 заявлений «−1» против истинного фона, −2 не заявление; ΔF1 фона на слайдах — медиана по всем 22 наборам. Фон в группах — background_leak в evaluate: доля истинного фона с меткой k ≥ 0. Ошибки по большинству — расчёт ноутбука bdg2 (раздел 5 (а)) и experiments/investigations/flat_bin_stocks.ipynb. Прирост к базе — медиана разности ARI «все» с DistFuse+O по 18 решаемым наборам из 22 на новых данных (experiments/synthetic/combination_promo.ipynb). evaluate возвращает ещё pair_f1 (попарный F1), coverage (доля сигналов с классом) и доли фона и «не знаю».</aside>
+</section>

@@ -1,0 +1,437 @@
+{
+ "HIST-1D/42": {
+  "job": [
+   "HIST",
+   1,
+   42
+  ],
+  "n": 4800,
+  "y": "395191252b06a4cc0c0276d28f0b0b33cd9138872965c62be367f6e2d249788e",
+  "variants": {
+   "DistLagFuse+O · фон LR": {
+    "labels": "3cc96362a0d29fe299d83b2e1fb403b73c4a92932d2e0ab43e36c6cb3f0a7a75",
+    "three_valued": "95fddc8ff751547bf7cf28e16c57ecffdf3ac03ee2879bfcf6cfbc144f90eea2",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9539690447188656,
+    "bg_f1_B": 0.9277389277389277
+   },
+   "DistLagFuse+O · фон L": {
+    "labels": "3cc96362a0d29fe299d83b2e1fb403b73c4a92932d2e0ab43e36c6cb3f0a7a75",
+    "three_valued": "95fddc8ff751547bf7cf28e16c57ecffdf3ac03ee2879bfcf6cfbc144f90eea2",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9539690447188656,
+    "bg_f1_B": 0.9277389277389277
+   },
+   "DistLagFuse+O+сдвиг1 · фон LR": {
+    "labels": "3d5365e009b4f6b4d50e30270f71a159546032791882e5315907459248c2bdc3",
+    "three_valued": "09f59e0a0908149f0f43c30dc93db52339c35622b0186227992dd8e6301d581e",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.952586091327101,
+    "bg_f1_B": 0.9277389277389277
+   },
+   "DistLabelLagFuse+O": {
+    "labels": "3cc96362a0d29fe299d83b2e1fb403b73c4a92932d2e0ab43e36c6cb3f0a7a75",
+    "three_valued": "95fddc8ff751547bf7cf28e16c57ecffdf3ac03ee2879bfcf6cfbc144f90eea2",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9539690447188656,
+    "bg_f1_B": 0.9277389277389277
+   },
+   "DistLagFuse+O": {
+    "labels": "3cc96362a0d29fe299d83b2e1fb403b73c4a92932d2e0ab43e36c6cb3f0a7a75",
+    "three_valued": "95fddc8ff751547bf7cf28e16c57ecffdf3ac03ee2879bfcf6cfbc144f90eea2",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9539690447188656,
+    "bg_f1_B": 0.9277389277389277
+   },
+   "DistLagFuse+O+сдвиг1": {
+    "labels": "51a338e041d5d39d87780f79b5b5b5dd377c517b1f7be7645ea8ad10d35ca09f",
+    "three_valued": "e762c58e41e41d5351201b0a0b4047ae8de9816b48f2a031c91563533bd9f8ae",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9601457827067282,
+    "bg_f1_B": 0.942433234421365
+   }
+  },
+  "x": "6ac46ceec59e850c20bf26bef383fa1fe90cc726fbcd8f3898cfb5e3a8c60b15",
+  "shape": [
+   4800,
+   500,
+   1
+  ],
+  "x_dtype": "float32"
+ },
+ "HIST-2D/123": {
+  "job": [
+   "HIST",
+   2,
+   123
+  ],
+  "n": 8800,
+  "y": "cefcc891ecfb9b6c14b0cad267b0b1de4babfa75a6b588a18889914d2530fb4d",
+  "variants": {
+   "DistLagFuse+O · фон LR": {
+    "labels": "bd2fa298880622ea6de6cbe486aa1ed2703811c3c6e1c256f22703edd70f57e8",
+    "three_valued": "4bebb0829c43c42cf9674da260904567572ba153d94766124c5a64c15901d84d",
+    "n_clusters": 100,
+    "ARI_all_singleton": 0.9530517812118914,
+    "bg_f1_B": 0.9175531914893617
+   },
+   "DistLagFuse+O · фон L": {
+    "labels": "bd2fa298880622ea6de6cbe486aa1ed2703811c3c6e1c256f22703edd70f57e8",
+    "three_valued": "dba0602b216fbe2d44eeaece8684f064607a9ff348da067b9509f7497fe1e069",
+    "n_clusters": 100,
+    "ARI_all_singleton": 0.9530517812118914,
+    "bg_f1_B": 0.8088978766430738
+   },
+   "DistLagFuse+O+сдвиг1 · фон LR": {
+    "labels": "8db527b2fa617eb59d8fd8735f4cef724142acd252015051b19e18c4019f519a",
+    "three_valued": "07e2e0b8e96179a9ecfe9519162ea89d792c47a5a2a6a71d26a7b1fdb46dfd2e",
+    "n_clusters": 100,
+    "ARI_all_singleton": 0.9398881518041249,
+    "bg_f1_B": 0.9175531914893617
+   },
+   "DistLabelLagFuse+O": {
+    "labels": "cdc035715faa2c59c4b88d5cd96a621605ad91fa17d601b36d27a4744f7d2358",
+    "three_valued": "b0c1dd1d6f52ef3c19155b4e887d67a57d2e3424ddc87196e7bf63d54b659aff",
+    "n_clusters": 101,
+    "ARI_all_singleton": 0.9751449354920291,
+    "bg_f1_B": 0.9175531914893617
+   },
+   "DistLagFuse+O": {
+    "labels": "5ff1c8cce72e75a90a0c3c70720634c835c5ab516abf03bd32152e2fa38e602d",
+    "three_valued": "a6a4fdbc7d5ce2cfd8d664243497152753d020d5c3edc1aded5caaf7d8d621d9",
+    "n_clusters": 100,
+    "ARI_all_singleton": 0.9531792275538302,
+    "bg_f1_B": 0.8093070308548306
+   },
+   "DistLagFuse+O+сдвиг1": {
+    "labels": "e651edff5f7d4fe9c69acfd5a5e29d33649ce554d67334611f80c474b99cd53f",
+    "three_valued": "26d45fdf9488907da2415818b3e9d0b366209eb6bfdcc5551ecc44555b7e2d5d",
+    "n_clusters": 100,
+    "ARI_all_singleton": 0.9400222899025878,
+    "bg_f1_B": 0.7655502392344498
+   }
+  },
+  "x": "c0a3700cdf78cc9df7517784b8f684d84b6ddf5f8a5505e05e95638fc4b8981d",
+  "shape": [
+   8800,
+   500,
+   2
+  ],
+  "x_dtype": "float32"
+ },
+ "shared D=2/202609701": {
+  "job": [
+   "D",
+   "shared",
+   2,
+   40,
+   202609701,
+   500
+  ],
+  "n": 960,
+  "y": "79c1f4505683794b8fefbaedea3bea2a3d79558993596feb0a77f1fafe153445",
+  "variants": {
+   "DistLagFuse+O · фон LR": {
+    "labels": "200b634ecc1d8ab6907846d9bdd05b06f8d9183d13e7b8b1936a277ab16285cd",
+    "three_valued": "ca58ae8a44b26f5b3e21a9e72e2c399d3879911f90912ea50a7ef4affe1c9fa6",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9934068265865595,
+    "bg_f1_B": 0.9743589743589743
+   },
+   "DistLagFuse+O · фон L": {
+    "labels": "200b634ecc1d8ab6907846d9bdd05b06f8d9183d13e7b8b1936a277ab16285cd",
+    "three_valued": "cbbbb8a03e8b351e4b0f66ec4f0dcae7e4474ba8dc9018ae6f37472ee2b7425b",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9934068265865595,
+    "bg_f1_B": 0.9874213836477987
+   },
+   "DistLagFuse+O+сдвиг1 · фон LR": {
+    "labels": "d68704af1a238f62ce412d678b7ce28efe9693d246dfe39c5feed2a66f22b2dd",
+    "three_valued": "02c54871610f1214543b1cf083fa3a3f961d90f5fed5d109c28fcd6fffccad3c",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9934068265865595,
+    "bg_f1_B": 0.9743589743589743
+   },
+   "DistLabelLagFuse+O": {
+    "labels": "1d042c17b7fa782ac990e7296f77f92a46efb6eec5c04306ff5b2994c6c37a72",
+    "three_valued": "c4b8733d236e0e4575bdd6952bd28879910a0fcaa89d2ee1c5f458828a925383",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9869350082434719,
+    "bg_f1_B": 0.9743589743589743
+   },
+   "DistLagFuse+O": {
+    "labels": "3b3eb480bad6bbc3eab263eca5d250757f32a15f5b898f4a78791e9ef978327e",
+    "three_valued": "5d6fb34ddb724fa84a7627cb41d5917e9c4f2b45eb052c57fa87a04e05893345",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9770655472149133,
+    "bg_f1_B": 0.9230769230769231
+   },
+   "DistLagFuse+O+сдвиг1": {
+    "labels": "4628853711c9be1d98b7fa045db85db61dc5b27fcf6018bba54e6533e053e9cf",
+    "three_valued": "4ad42489c6753e62dfec2446da48ba91258c7a808a6e6beca20fc3da42c11f9a",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9784401712196621,
+    "bg_f1_B": 0.9337748344370861
+   }
+  },
+  "x": "fd469819ecb00255b6e788ae96b8196166b9f73bc4693b18a1b63de7d3a49327",
+  "shape": [
+   960,
+   500,
+   2
+  ],
+  "x_dtype": "float32"
+ },
+ "distractor D=8/202609701": {
+  "job": [
+   "D",
+   "distractor",
+   8,
+   40,
+   202609701,
+   500
+  ],
+  "n": 960,
+  "y": "79c1f4505683794b8fefbaedea3bea2a3d79558993596feb0a77f1fafe153445",
+  "variants": {
+   "DistLagFuse+O · фон LR": {
+    "labels": "75bd41c5241bf596122852ff8884656b4059a15fcfc1c6c601beec29b58c1f22",
+    "three_valued": "dc9ce60be7aa7d8fe107f3fea7e60b703d889cbc7d6e24cdf26458eae2f2c5c3",
+    "n_clusters": 2,
+    "ARI_all_singleton": 0.03032251748333494,
+    "bg_f1_B": 0.7739463601532567
+   },
+   "DistLagFuse+O · фон L": {
+    "labels": "75bd41c5241bf596122852ff8884656b4059a15fcfc1c6c601beec29b58c1f22",
+    "three_valued": "75bd41c5241bf596122852ff8884656b4059a15fcfc1c6c601beec29b58c1f22",
+    "n_clusters": 2,
+    "ARI_all_singleton": 0.03032251748333494,
+    "bg_f1_B": 0.877742946708464
+   },
+   "DistLagFuse+O+сдвиг1 · фон LR": {
+    "labels": "49526261cf976969759c11fc825317aa91dfedfb29f07972679edf456505d406",
+    "three_valued": "6b3d61f768ec7fda7ddc9eac17e5fedbb7a9293221daaf1936ff9499bf0c657b",
+    "n_clusters": 2,
+    "ARI_all_singleton": 0.030342580468402235,
+    "bg_f1_B": 0.7739463601532567
+   },
+   "DistLabelLagFuse+O": {
+    "labels": "76e0f951bd5c81edc9ac764710cc83708588513bf178cedc69183c46fd302512",
+    "three_valued": "d197e286a1c64e13fe1d617f544f4dfd369c68a665f8f0c884bc51bd827ae400",
+    "n_clusters": 0,
+    "ARI_all_singleton": 0.0,
+    "bg_f1_B": 0.7739463601532567
+   },
+   "DistLagFuse+O": {
+    "labels": "d8d5b5d6eebf3514bbab516176f960b0daaecda2bb9e8d53ca398ac467aba1ab",
+    "three_valued": "d8d5b5d6eebf3514bbab516176f960b0daaecda2bb9e8d53ca398ac467aba1ab",
+    "n_clusters": 2,
+    "ARI_all_singleton": 0.02990919862663984,
+    "bg_f1_B": 0.7394366197183099
+   },
+   "DistLagFuse+O+сдвиг1": {
+    "labels": "5a7abfdacfd5b37e5bf473dd66e46032ff05097bb800e3afc763bcc92cdfd7e7",
+    "three_valued": "5a7abfdacfd5b37e5bf473dd66e46032ff05097bb800e3afc763bcc92cdfd7e7",
+    "n_clusters": 2,
+    "ARI_all_singleton": 0.02986201785254388,
+    "bg_f1_B": 0.7644787644787645
+   }
+  },
+  "x": "69970ce95e7e084ee7f01f1eba7c508d3c694a6950b14c3a813f39080b7d4ef5",
+  "shape": [
+   960,
+   500,
+   8
+  ],
+  "x_dtype": "float32"
+ },
+ "N=3840/202609701": {
+  "job": [
+   "N",
+   "shared",
+   2,
+   160,
+   202609701,
+   500
+  ],
+  "n": 3840,
+  "y": "cddb921300f6ba8059cf6ed144860f150a328f2d56802a6ab693bda3716f833e",
+  "variants": {
+   "DistLagFuse+O · фон LR": {
+    "labels": "99f42fee9a48538df6975e0a489bfa62e1ce9158fa7875558a6ebfbf08af7ee6",
+    "three_valued": "f3cb787c82e64658b4fe77f68bcd3cc4c62478ba58bd9a7c3baf5b20ee3525ef",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9870179349098451,
+    "bg_f1_B": 0.9585028478437754
+   },
+   "DistLagFuse+O · фон L": {
+    "labels": "99f42fee9a48538df6975e0a489bfa62e1ce9158fa7875558a6ebfbf08af7ee6",
+    "three_valued": "e6831896f43657ba5a1c67245d0fdf504b328cdd6bd917e3c5efe32d45f23715",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9870179349098451,
+    "bg_f1_B": 0.9661538461538461
+   },
+   "DistLagFuse+O+сдвиг1 · фон LR": {
+    "labels": "e2e888ade784d67704dc4fed80a0da344b477909a6af73bace7d3af6dea99113",
+    "three_valued": "753d366f92fb5fad2079bcec0ae037583f3476ac60bb403e1c98fe398ad2f10a",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.992632628395961,
+    "bg_f1_B": 0.9585028478437754
+   },
+   "DistLabelLagFuse+O": {
+    "labels": "1404f4ddd9c3266268868914e4e0aa27200ba3b5d66b297b074a92787fdf527a",
+    "three_valued": "5f8b84ecc230f7b0d193aa8af73641b4faaf428cac90027b71a3acf708899f16",
+    "n_clusters": 22,
+    "ARI_all_singleton": 0.9809434464403349,
+    "bg_f1_B": 0.9585028478437754
+   },
+   "DistLagFuse+O": {
+    "labels": "6a5ca99a836817197aea2954d20af92a8b14e510d5473e40d7421f3f8a6c9b0c",
+    "three_valued": "534664197288d23b89bc7e6559bf3a035e34b080fe25c3f0f65f5749abd2757f",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9790972627702215,
+    "bg_f1_B": 0.9256594724220624
+   },
+   "DistLagFuse+O+сдвиг1": {
+    "labels": "6f41f42b05e957b01cb2aa8a4fba3a9de2b01fa38876dc56d41093fe7522eec0",
+    "three_valued": "390fb361eb592ec480ffb42ad396a48959598cb71672171f686f0eb6f2042933",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9883786247548324,
+    "bg_f1_B": 0.9587955625990491
+   }
+  },
+  "x": "68e60d49d8aa663c10b5abb9c113f5ba42c2b40570f0fd055a537bada57d8fca",
+  "shape": [
+   3840,
+   500,
+   2
+  ],
+  "x_dtype": "float32"
+ },
+ "T=2000/202609701": {
+  "job": [
+   "T",
+   "shared",
+   2,
+   40,
+   202609701,
+   2000
+  ],
+  "n": 960,
+  "y": "79c1f4505683794b8fefbaedea3bea2a3d79558993596feb0a77f1fafe153445",
+  "variants": {
+   "DistLagFuse+O · фон LR": {
+    "labels": "8e0eaf1a115a4c0eb00b10f518323a8de3320ba70e81dd364614a0e697a84a85",
+    "three_valued": "6caaf3c875eb82ceb7a18b9215d382072a3cfe38e7e1ff40315e40e51711c8d4",
+    "n_clusters": 22,
+    "ARI_all_singleton": 0.9922272931209326,
+    "bg_f1_B": 0.6721991701244814
+   },
+   "DistLagFuse+O · фон L": {
+    "labels": "8e0eaf1a115a4c0eb00b10f518323a8de3320ba70e81dd364614a0e697a84a85",
+    "three_valued": "5e24394dcb933f9594d292e454cc785b4413843efce3e7ee40217732feac5f43",
+    "n_clusters": 22,
+    "ARI_all_singleton": 0.9922272931209326,
+    "bg_f1_B": 0.8530465949820788
+   },
+   "DistLagFuse+O+сдвиг1 · фон LR": {
+    "labels": "0309d6e0d9e0070569c4587c196c5a48ded4f8d0632d6c53056a2f544e871b02",
+    "three_valued": "a6f9b6a9d7857e612835c25c3332afbef4d3cbbb2e741e4be45ccb565b5be148",
+    "n_clusters": 22,
+    "ARI_all_singleton": 0.9876139337278551,
+    "bg_f1_B": 0.6721991701244814
+   },
+   "DistLabelLagFuse+O": {
+    "labels": "21805201702416c3c61770acbbf7f525cd2f4a97468b418d9abfd9063396fe33",
+    "three_valued": "c0106f3e362bafef3bc63097742e026bdf3b5db965016d201e567d0bfb032938",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.963641969215098,
+    "bg_f1_B": 0.6721991701244814
+   },
+   "DistLagFuse+O": {
+    "labels": "e197ca44cb28ec3de850acad9ac60caad92c68e7ece3f02e76b4fa28d0f236e8",
+    "three_valued": "220128bef1e40767833c917fbccdc9653b9ba1aa4beb344fa760723bb6651e76",
+    "n_clusters": 22,
+    "ARI_all_singleton": 0.989878333852829,
+    "bg_f1_B": 0.8191881918819188
+   },
+   "DistLagFuse+O+сдвиг1": {
+    "labels": "c7ff9fd123bc02f8e05df1eb14af2d663965407215ba487edf5702a6c227a131",
+    "three_valued": "aee2e7eef6305277e5b3a65c60bacc643b29c3319105d4054f4f79af428fd2cf",
+    "n_clusters": 22,
+    "ARI_all_singleton": 0.9842942501552745,
+    "bg_f1_B": 0.8145454545454546
+   }
+  },
+  "x": "30aa10a88ea3eddc6f5a1a075a60df784690f8c88110794621b074b962c0d504",
+  "shape": [
+   960,
+   2000,
+   2
+  ],
+  "x_dtype": "float32"
+ },
+ "T=250/202609701": {
+  "job": [
+   "T",
+   "shared",
+   2,
+   40,
+   202609701,
+   250
+  ],
+  "n": 960,
+  "y": "79c1f4505683794b8fefbaedea3bea2a3d79558993596feb0a77f1fafe153445",
+  "variants": {
+   "DistLagFuse+O · фон LR": {
+    "labels": "cbe9f0d6b83fa9e5508172883671232a727dbac05327c3a7e73592a3b8674a8d",
+    "three_valued": "61895ed7d6969e120f0990dac7c5056eb63f41f23ff79266ea312a1ef1da6b4f",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9974060469670495,
+    "bg_f1_B": 0.918918918918919
+   },
+   "DistLagFuse+O · фон L": {
+    "labels": "cbe9f0d6b83fa9e5508172883671232a727dbac05327c3a7e73592a3b8674a8d",
+    "three_valued": "6bc2df9a2f994c97d86958ab7dbcdd110ae00ba7876533a25dbdcc287be48c25",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9974060469670495,
+    "bg_f1_B": 0.9906542056074766
+   },
+   "DistLagFuse+O+сдвиг1 · фон LR": {
+    "labels": "af88a0e71eb0c8d5be6eb0e133607008f3ef7594fcda1bc7ec6ab6c7e130e76b",
+    "three_valued": "0c9c516f10ac75c5f87400ab4512da5731c8a4774771043062d891af2e49d322",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9961377763001589,
+    "bg_f1_B": 0.918918918918919
+   },
+   "DistLabelLagFuse+O": {
+    "labels": "2930b86e47854eaddecf4d23d05ad4e012c11803696807d6d2cf41654854892b",
+    "three_valued": "c349820c953c95d12420e0a693793ae470ddb6c541dd5cd1ee2acb4a18eaf897",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9908886806821321,
+    "bg_f1_B": 0.918918918918919
+   },
+   "DistLagFuse+O": {
+    "labels": "c0e91a5935c30c66f4efbfe04b131940691b56ec3ecbdb254afbc16949d6ca18",
+    "three_valued": "ff8ea02b5151f30c71890128ab268b7f8addc6cb8d33128bc70b832f69db61d5",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9947585817750767,
+    "bg_f1_B": 0.9843260188087775
+   },
+   "DistLagFuse+O+сдвиг1": {
+    "labels": "5a0f4302c9d6ca17595f1adaa7f01fc5b551bbb533c6f5e39f3d107908c32cb5",
+    "three_valued": "fb4a831e9dbdc6707321e19bd9ba976846f0121142f16034acbc370cee93df24",
+    "n_clusters": 20,
+    "ARI_all_singleton": 0.9934903376723694,
+    "bg_f1_B": 0.9780564263322884
+   }
+  },
+  "x": "5e69b9915867047b18918137a7a07372776c4f8ea34fca9264598bd216e8f81f",
+  "shape": [
+   960,
+   250,
+   2
+  ],
+  "x_dtype": "float32"
+ }
+}

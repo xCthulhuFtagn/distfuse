@@ -1,0 +1,39 @@
+<section id="public-bg" data-transition="fade" style="background:#ECE7DC;color:#1F1D1A;font-family:'Inter', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;color:#A8452A;letter-spacing:1px">Проверка на чужих данных</p>
+<h2 style="font-family:'Source Serif 4', Georgia, serif;font-size:72px;font-weight:400;line-height:1.1;color:#1F1D1A">Чужие ряды среди зданий</h2>
+</div>
+<p style="font-family:'Source Serif 4', Georgia, serif;font-size:44px;font-weight:400;line-height:1.3;color:#1F1D1A">К 1256 зданиям подмешали 251 ряд цен акций. Путает ли метод акции со зданиями?</p>
+<div style="display:flex;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#F6F3EC;border:1px solid #D6CFBF;border-radius:20px;padding:32px">
+<p style="font-size:32px;font-weight:600;line-height:1.3;color:#1F1D1A">Акции в группах зданий (из 251)</p>
+<div style="display:flex;gap:48px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="font-family:'Source Serif 4', Georgia, serif;font-size:96px;font-weight:400;line-height:1.1;color:#A8452A">0</p>
+<p style="font-size:24px;font-weight:600;color:#A8452A">наш метод (авто)</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="font-family:'Source Serif 4', Georgia, serif;font-size:96px;font-weight:400;line-height:1.1;color:#6B665D">83</p>
+<p style="font-size:24px;font-weight:600;color:#6B665D">k-Shape</p>
+</div>
+</div>
+<p style="font-size:28px;line-height:1.4;color:#4A463F">У метода 194 в своих группах и 57 вне групп, у k-Shape 168 в своих.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#F6F3EC;border:1px solid #D6CFBF;border-radius:20px;padding:32px">
+<p style="font-size:32px;font-weight:600;line-height:1.3;color:#1F1D1A">Здания в группах акций (из 1256)</p>
+<div style="display:flex;gap:48px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="font-family:'Source Serif 4', Georgia, serif;font-size:96px;font-weight:400;line-height:1.1;color:#A8452A">0</p>
+<p style="font-size:24px;font-weight:600;color:#A8452A">наш метод (авто)</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="font-family:'Source Serif 4', Georgia, serif;font-size:96px;font-weight:400;line-height:1.1;color:#6B665D">41</p>
+<p style="font-size:24px;font-weight:600;color:#6B665D">k-Shape</p>
+</div>
+</div>
+<p style="font-size:28px;line-height:1.4;color:#4A463F">Метод ни одного здания к акциям не отнёс.</p>
+</div>
+</div>
+<p style="font-size:24px;line-height:1.4;color:#6B665D">Тип группы — по большинству: зданий или акций. У HDBSCAN на нормированных рядах 15 и 6, у k-means без меток 95 ошибок. Одиночные чужие ряды без двойников метод относит к группам в 18–34% случаев.</p>
+<aside>С автопорогом PLSCAN раунда 3 (experiments/benchmarks/autocal/README.md): в обоих режимах 0 ошибок смешения (0 акций в группах зданий и 0 зданий в группах акций): режим «дистанция» ("auto", пороги 5/3) — 194 акции в своих группах, 57 вне групп, покрытие зданий 0.518; режим «размер» ("plscan_size", пороги 28/5) — 230 акций в своих группах, 21 вне групп, покрытие зданий 0.528 (выше умолчания 30/10 с 0.489 и 1 ошибкой, и лучше прежнего правила A5m раунда 2 с порогами 23/11 и 5 ошибками). У k-means 88 ошибок со знанием k, 72 при лучшем k и 95 без меток. Тип группы (кластера) — по большинству: группа зданий, если зданий в ней больше, чем акций, группа акций — если больше акций; групп поровну нет ни у одного метода. Ошибки в обе стороны: акция в группе зданий и здание в группе акций. При порогах по умолчанию 30/10 по вариантам (акций в группах зданий / зданий в группах акций / акций в своих группах / акций вне групп): DistLagFuse 1 / 0 / 229 / 21, DistLagFuseShift1 1 / 0 / 223 / 27, DistLabelLagFuse 1 / 0 / 229 / 21; k-Shape (k = число типов зданий + 1) 83 / 41 / 168 / 0; HDBSCAN на z-нормах 15 / 6 / 156 / 80. Раньше здесь была строгая метрика — акции в группах хоть с одним зданием: 1 у метода, 251 у k-Shape, 171 у HDBSCAN. Она ступенчатая: одно здание в большой группе акций делает ошибкой всю группу. С опцией distfuse 0.3.0 OrdinalDistance(flat_bin=True) у DistLagFuse при 30/10 по большинству 0 / 4 вместо 1 / 0, а строгая метрика прыгает 1 → 173 (experiments/investigations/flat_bin_stocks.ipynb). Ноутбук bdg2, раздел 5 (а): дневная сетка, 731 торговый день цен закрытия S&amp;P 500 за 2015–2018.</aside>
+</section>

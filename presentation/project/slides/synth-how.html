@@ -1,0 +1,38 @@
+<section id="synth-how" data-transition="fade" style="background:#F6F3EC;color:#1F1D1A;font-family:'Inter', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;font-weight:600;color:#A8452A;letter-spacing:1px">Проверка на синтетике</p>
+<h2 style="font-family:'Source Serif 4', Georgia, serif;font-size:72px;font-weight:400;line-height:1.1;color:#1F1D1A">Протокол отбора доработок</h2>
+</div>
+<div style="display:flex;gap:28px">
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#FBF9F4;border:1px solid #DDD6C7;border-radius:20px;padding:24px 28px">
+<p style="font-size:24px;font-weight:600;color:#A8452A">Что сравнивали</p>
+<h3 style="font-family:'Source Serif 4', Georgia, serif;font-size:36px;font-weight:400;line-height:1.2;color:#1F1D1A">36 вариантов против базы</h3>
+<p style="font-size:24px;line-height:1.35;color:#4A463F">База — 3 меры сходства без сдвига и правила фона. Перебрали сочетания доработок: допуск на сдвиг (при поиске и уточнении групп), подъёмы и спады, правило фона, расчёт по рядам отдельно.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#FBF9F4;border:1px solid #DDD6C7;border-radius:20px;padding:24px 28px">
+<p style="font-size:24px;font-weight:600;color:#A8452A">На чём проверяли</p>
+<h3 style="font-family:'Source Serif 4', Georgia, serif;font-size:36px;font-weight:400;line-height:1.2;color:#1F1D1A">22 сценария синтетики</h3>
+<p style="font-size:24px;line-height:1.35;color:#4A463F">5 семейств: 20–500 типов (до 20&#160;000 объектов), 1–32 ряда на объект, ряды-пустышки без сигнала, разный размер групп и длина ряда 125–2000 точек. В каждом наборе 9–17% объектов — случайный фон.</p>
+</div>
+</div>
+<div style="display:flex;gap:16px;align-items:stretch">
+<div style="flex:0.95;display:flex;flex-direction:column;gap:10px;background:#FBF9F4;border:1px solid #DDD6C7;border-radius:20px;padding:24px 26px">
+<p style="font-size:24px;font-weight:600;color:#A8452A">Шаг 1 · Отбор</p>
+<p style="font-size:24px;line-height:1.35;color:#4A463F">Прогнали все 36 сборок на 22 наборах. В проверку взяли топ-10: вся верхушка рейтинга лежит в узкой полосе 0.011 ARI.</p>
+</div>
+<div style="width:32px;display:flex;flex-direction:column;justify-content:center;align-items:center">
+<svg aria-label="Переход к проверке на новых данных" viewBox="0 0 32 24" width="32" height="24" style="width:32px;height:24px"><path d="M2 12 H24" fill="none" stroke="#8A8272" stroke-width="3" stroke-linecap="round"/><path d="M17 5 L27 12 L17 19" fill="none" stroke="#8A8272" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
+<div style="flex:1.25;display:flex;flex-direction:column;gap:10px;background:#FBF9F4;border:1px solid #DDD6C7;border-radius:20px;padding:24px 26px">
+<p style="font-size:24px;font-weight:600;color:#A8452A">Шаг 2 · Проверка на новых данных</p>
+<p style="font-size:24px;line-height:1.35;color:#4A463F">Те же 22 сценария с новыми формами, шумом и сдвигами — без повторного выбора. Критерий успеха: медиана прироста ARI к базе &gt; 0 и фон не просел (ΔF1 ≥ −0.02).</p>
+</div>
+<div style="width:12px"></div>
+<div style="flex:1.1;display:flex;flex-direction:column;gap:10px;background:#ECE7DC;border:1px solid #D6CFBF;border-radius:20px;padding:24px 26px">
+<p style="font-size:24px;font-weight:600;color:#1F1D1A">Метрика · ARI «все» (0…1)</p>
+<p style="font-size:24px;line-height:1.35;color:#4A463F">1 — точное совпадение, 0 — случайное разбиение. Штрафует за фон в кластерах: каждый фоновый объект должен остаться вне групп.</p>
+</div>
+</div>
+<p style="font-size:24px;line-height:1.35;color:#6B665D">Медиана прироста ARI — по 18 решаемым наборам: 4 набора с 1 полезным рядом из ≥4 не решает никто (ARI ≤ 0.06).</p>
+<aside>Протокол: критерий (медиана прироста ARI «все» к DistFuse+O по 18 решаемым наборам из 22) записан до первого прогона. После аудита первого прогона правило поправлено (v2): убран дубликат набора (было 19 из 23), а в проверку на новых данных вместо трёх лучших пошла вся полоса «не ниже третьего места минус 0.01» — 10 вариантов; верхушка рейтинга по ARI «все» лежит в полосе 0.011. На четырёх наборах, где полезен один канал из D ≥ 4, ни один из проверенных вариантов не находит классы (ARI «все» не выше 0.06), поэтому они в критерий не входят. Подтверждение: медиана прироста ARI «все» по 18 наборам больше нуля, а медиана прироста F1 фона по всем 22 наборам не ниже −0.02 (на отдельных наборах F1 фона может быть ниже базового). В «ARI «все»» каждый объект вне групп и каждый объект истинного фона считается отдельным кластером из одного элемента; на чужих данных используется строгий ARI (см. Приложение «Метрики»).</aside>
+</section>

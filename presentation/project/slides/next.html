@@ -1,0 +1,25 @@
+<section id="next" data-transition="fade" style="background:#ECE7DC;color:#1F1D1A;font-family:'Inter', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;color:#A8452A;letter-spacing:1px">Выводы</p>
+<h2 style="font-family:'Source Serif 4', Georgia, serif;font-size:72px;font-weight:400;line-height:1.1;color:#1F1D1A">Что дальше</h2>
+</div>
+<div style="display:flex;flex-direction:column;gap:0">
+<div style="display:flex;gap:32px;border-top:1px solid #C9C1AE;padding:24px 0 24px 0">
+<p style="width:64px;font-family:'Source Serif 4', Georgia, serif;font-size:44px;font-weight:400;line-height:1.2;color:#A8452A">1</p>
+<div style="flex:1"><p style="font-size:32px;line-height:1.35;color:#1F1D1A"><b>Автовыбор режима задачи без меток:</b> автоматически определять, что задаёт группы — форма ряда или синхронность по Spearman.</p></div>
+</div>
+<div style="display:flex;gap:32px;border-top:1px solid #C9C1AE;padding:24px 0 24px 0">
+<p style="width:64px;font-family:'Source Serif 4', Georgia, serif;font-size:44px;font-weight:400;line-height:1.2;color:#A8452A">2</p>
+<div style="flex:1"><p style="font-size:32px;line-height:1.35;color:#1F1D1A"><b>Очистка от общего фона до кластеризации:</b> встроенный шаг снятия общего движения — рынка у акций, погоды и календаря у зданий, общей сезонности у клиентов.</p></div>
+</div>
+<div style="display:flex;gap:32px;border-top:1px solid #C9C1AE;padding:24px 0 24px 0">
+<p style="width:64px;font-family:'Source Serif 4', Georgia, serif;font-size:44px;font-weight:400;line-height:1.2;color:#A8452A">3</p>
+<div style="flex:1"><p style="font-size:32px;line-height:1.35;color:#1F1D1A"><b>Проверка на новых реальных и транзакционных панелях</b> (Berka, Favorita, Rossmann и наборы с внешней разметкой групп) — с автопорогом и автоподбором сдвига.</p></div>
+</div>
+<div style="display:flex;gap:32px;border-top:1px solid #C9C1AE;padding:24px 0 24px 0">
+<p style="width:64px;font-family:'Source Serif 4', Georgia, serif;font-size:44px;font-weight:400;line-height:1.2;color:#A8452A">4</p>
+<div style="flex:1"><p style="font-size:32px;line-height:1.35;color:#1F1D1A"><b>Пересчёт отбора вариантов на синтетике</b> с исправленной предобработкой (без смены знака) и проверка масштабирования на больших панелях.</p></div>
+</div>
+</div>
+<aside>1. В раунде 3 (experiments/investigations/stage1_autocalibration_r3.ipynb) персистентный выбор PLSCAN дал два статистически значимых режима: чувствительный "auto" (ms=3, мера персистентности "distance") и консервативный "plscan_size" (ms=5, мера персистентности "size", 0% просадок &gt; 0.05 на 109 наборах). Следующий шаг — объединить их внутренним критерием без меток и автоматически распознавать режим «синхронность против формы». 2. Шага очистки от общего движения в пакете пока нет; на акциях его делали до кластеризации: из доходности вычиталась бета, умноженная на среднюю доходность всех акций за день. 3. Веса с упором на Spearman в 0.3.0 — DistLagFuse(distance=FusedDistance(weights={"sc": 0, "ord": 0})), автоподбор сдвига внутри групп stage 2 — stage2=SpearmanDistance(lag="auto_tune", denoise_window=7, preprocess=None) (README пакета, разделы 2.5 и 9.9). 4. Отбор вариантов на синтетике посчитан с прежней предобработкой (preprocess="legacy" у SpearmanDistance и ScatteringDistance — с ней метки побитово как в ноутбуках); с исправленной ("log", по умолчанию) не пересчитан. Наборы Berka, MBD, AMLworld, Favorita, Rossmann не проверены: данные недоступны из облачного окружения (experiments/benchmarks/datasets.md, «Доступ»).</aside>
+</section>

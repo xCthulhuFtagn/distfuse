@@ -1,0 +1,30 @@
+<section id="method" data-transition="fade" style="background:#ECE7DC;color:#1F1D1A;font-family:'Inter', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;color:#A8452A;letter-spacing:1px">Метод</p>
+<h2 style="font-family:'Source Serif 4', Georgia, serif;font-size:72px;font-weight:400;line-height:1.1;color:#1F1D1A">Как работает метод</h2>
+</div>
+<div style="display:flex;gap:24px">
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#F6F3EC;border:1px solid #D6CFBF;border-radius:20px;padding:28px">
+<p style="font-family:'Source Serif 4', Georgia, serif;font-size:44px;font-weight:400;line-height:1.2;color:#A8452A">1</p>
+<h3 style="font-size:32px;font-weight:600;line-height:1.2;color:#1F1D1A">Сравнить тремя способами</h3>
+<p style="font-size:24px;line-height:1.4;color:#4A463F">Совпадает ли динамика во времени (<b>Spearman</b>). Похожи ли колебания: быстрые, медленные, всплески (<b>Scattering</b>). Похожи ли подъёмы и спады (<b>Ordinal patterns</b>).</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#F6F3EC;border:1px solid #D6CFBF;border-radius:20px;padding:28px">
+<p style="font-family:'Source Serif 4', Georgia, serif;font-size:44px;font-weight:400;line-height:1.2;color:#A8452A">2</p>
+<h3 style="font-size:32px;font-weight:600;line-height:1.2;color:#1F1D1A">Объединить три оценки</h3>
+<p style="font-size:24px;line-height:1.4;color:#4A463F">У способов разные шкалы. Поэтому для каждой пары объектов берём её место среди всех пар и складываем три места в одно сходство. Несколько рядов объекта усредняются.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#F6F3EC;border:1px solid #D6CFBF;border-radius:20px;padding:28px">
+<p style="font-family:'Source Serif 4', Georgia, serif;font-size:44px;font-weight:400;line-height:1.2;color:#A8452A">3</p>
+<h3 style="font-size:32px;font-weight:600;line-height:1.2;color:#1F1D1A">Найти плотные группы</h3>
+<p style="font-size:24px;line-height:1.4;color:#4A463F">Плотностная кластеризация выделяет сплочённые группы и оставляет одиночек вне их. Число групп заранее не нужно.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#F6F3EC;border:1px solid #D6CFBF;border-radius:20px;padding:28px">
+<p style="font-family:'Source Serif 4', Georgia, serif;font-size:44px;font-weight:400;line-height:1.2;color:#A8452A">4</p>
+<h3 style="font-size:32px;font-weight:600;line-height:1.2;color:#1F1D1A">Уточнить внутри группы</h3>
+<p style="font-size:24px;line-height:1.4;color:#4A463F">Внутри группы ряды сравниваются с допуском на сдвиг по времени, и группа делится на классы — более тонкие типы поведения.</p>
+</div>
+</div>
+<p style="font-size:32px;line-height:1.4;color:#1F1D1A">Итог для каждого объекта: класс, «фон» (ни на кого не похож) или «не знаю» (метод воздерживается от ответа).</p>
+<aside>Пороги плотностной кластеризации по умолчанию 30/10; min_cluster_size="auto", min_samples="auto" выбирает их без меток (слайд «Порог без меток»). Технические названия: три способа сравнения — Spearman (совпадение рисунка во времени), scattering (состав колебаний по масштабам) и ordinal patterns (как часто ряд растёт, падает, разворачивается), веса 1 : 2 : 1 по умолчанию. Ранги — ECDF расстояния среди всех пар. Шаг 3 — HDBSCAN. Шаг 4 — Spearman с допуском сдвига ±L отсчётов; разбиение принимается, только если оно сильнее, чем на перемешанной матрице. Метки: класс k ≥ 0, фон −1, «не знаю» −2. По умолчанию работает и правило фона LR: каждый ряд объекта кластеризуется ещё и отдельно; объект, который шум во всех рядах, получает «фон», даже если попал в группу; шум общего сходства, который ряды по отдельности фоном не считают, получает «не знаю». В пакете distfuse 0.3.0 всё это — DistLagFuse() с настройками по умолчанию: смесь FusedDistance() из SpearmanDistance, ScatteringDistance и OrdinalDistance с весами {"sp": 1, "sc": 2, "ord": 1}, шаг 4 — stage2=SpearmanDistance(lag="auto", denoise_window=7, preprocess=None), правило фона background_rule="LR".</aside>
+</section>

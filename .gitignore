@@ -1,0 +1,34 @@
+*.pyc
+node_modules/
+package-lock.json
+CLAUDE.md
+distfuse_scratch_*/
+alt_methods_cache/
+combinations_cache/
+combination_promo_cache/
+.dsh/
+
+# distfuse
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/
+experiments/benchmarks/data/
+
+# presentation
+presentation/charts/svg/
+presentation/build_pptx/.work/
+presentation/build_pptx/node_modules/
+
+# benchmarks & paper
+benchmarks/data/
+benchmarks/**/cache/
+experiments/**/cache/
+**/.cache/
+paper/build/
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
