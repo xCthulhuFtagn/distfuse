@@ -1,0 +1,172 @@
+\section{Problem Formulation and Evaluation Metrics}
+\label{sec:problem}
+
+\subsection{Three-Valued Time Series Panel Clustering}
+\label{sec:problem-formulation}
+
+Let $X \in \R^{N \times T \times D}$ denote a multivariate time series panel consisting of $N$ entities, each observed over $T$ aligned timestamps and $D \ge 1$ channels, with $x_{i,:,d} \in \R^{T}$ denoting the $d$-th channel of entity $i \in \{1,\dots,N\}$.
+Each entity has an unobserved ground-truth status $y_i \in \{0,\dots,K-1\} \cup \{\labbg\}$, where $K \ge 2$ is unknown to the estimator.
+This induces a disjoint decomposition of the panel into \emph{signal entities} $\mathcal{S} = \{i : y_i \ge 0\}$ of size $N_{\mathrm{sig}} = |\mathcal{S}|$ and \emph{unstructured background entities} $\mathcal{B} = \{i : y_i = \labbg\}$ of size $N_{\mathrm{bg}} = |\mathcal{B}|$, with true background fraction $f = N_{\mathrm{bg}} / N \in [0, 1)$.
+
+\begin{definition}[Three-Valued Panel Clustering]
+\label{def:three-valued}
+A \emph{three-valued clustering estimator} maps a panel $X \in \R^{N \times T \times D}$ (without access to $K$ or $f$) to a label vector $\hat{y} \in \{0,\dots,\hat{K}-1\} \cup \{\labbg, \lababs\}$ of length $N$, partitioning entities into three mutually exclusive regimes:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Assigned signal cluster ($\hat{y}_i = k \ge 0$):} entity $i$ is confidently assigned to discovered cluster $k$; let $\hat{\mathcal{S}} = \{i : \hat{y}_i \ge 0\}$ denote the assigned set.
+  \item \textbf{Explicit background claim ($\hat{y}_i = \labbg$):} the estimator positively asserts that entity $i$ lacks coherent cluster structure and belongs to background.
+  \item \textbf{Selective abstention ($\hat{y}_i = \lababs$):} the estimator declines to assign entity $i$ to a signal cluster \emph{without} claiming it is unstructured background (e.g., a boundary point between two clusters or an entity exhibiting structure in only a subset of channels).
+\end{itemize}
+\end{definition}
+
+\paragraph{Why separating \labbg\ and \lababs\ matters.}
+Classical partitional algorithms (\kmeans, \kshape, \kmedoids, \kasba) restrict outputs to $\hat{y}_i \ge 0$, forcing $100\%$ background leakage whenever $f > 0$.
+Standard two-valued density clusterers (\hdbscan, \plscan) extend the output alphabet to $\{0,\dots,\hat{K}-1\} \cup \{\labbg\}$, collapsing ``unstructured background'' and ``ambiguous signal'' into a single negative state.
+This collapse creates an unavoidable dilemma in downstream pipelines:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \emph{Merging $\lababs \mapsto \labbg$} labels borderline or single-channel signal entities as background noise, inflating false-positive background alarms when \labbg\ triggers automated filtering or anomaly triage.
+  \item \emph{Forcing $\lababs \mapsto k \ge 0$} (assigning uncertain entities to their nearest cluster) degrades cluster purity on assigned signals and increases leakage of borderline background into signal clusters.
+\end{enumerate}
+As confirmed empirically in \cref{fig:risk-coverage}, forcing \lababs\ entities into nearest clusters on UEA panels with $30\%$ coherent external-donor \ood\ background drops assigned-signal ARI from $0.789$ to $0.677$ for \distlag\ and from $0.379$ to $0.031$ for \distlabel, while pushing \bgleak\ to $0.979$ and $0.992$.
+Decoupling \labbg\ from \lababs\ resolves this tension: high-confidence clusters ($\hat{\mathcal{S}}$) remain pure, explicit background claims ($\hat{y}_i = \labbg$) can be audited for precision and recall, and abstentions ($\hat{y}_i = \lababs$) form an explicit deferral queue governed by a tunable confidence threshold.
+
+\subsection{External Partition, Background, and Outlier-Aware Metrics}
+\label{sec:problem-metrics}
+
+Evaluating three-valued clusterings under background contamination requires metrics that neither reward collapsing all background into a single garbage cluster nor conflate abstention with background claims.
+Let $\mathrm{ARI}(u, v)$ denote the Hubert--Arabie Adjusted Rand Index~\citep{hubert1985comparing}, and define the \emph{singletonization operator} $\operatorname{sing}(z)$ which preserves every non-negative label $z_i \ge 0$ and replaces each negative entry $z_i < 0$ with a distinct fresh integer cluster identifier.
+We track eight complementary external criteria:
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=2pt]
+  \item \textbf{Singletonized ARI (\arial, primary metric when $f > 0$):}
+  \begin{equation}
+  \label{eq:ari-all}
+  \arial(y, \hat{y}) \;=\; \mathrm{ARI}\bigl(\operatorname{sing}(y),\; \operatorname{sing}(\hat{y})\bigr).
+  \end{equation}
+  Because each true background entity and each unassigned prediction ($\labbg$ or $\lababs$) forms its own singleton, grouping $m$ background entities into a spurious ``background cluster'' creates $\binom{m}{2}$ false-positive pairs and is strictly penalized, whereas leaving background unclustered matches its singleton ground truth.
+
+  \item \textbf{Strict ARI (\aristr, primary metric when $f = 0$):}
+  \begin{equation}
+  \label{eq:ari-strict}
+  \aristr(y, \hat{y}) \;=\; \mathrm{ARI}\bigl(y,\; \max(\hat{y}, \labbg)\bigr),
+  \end{equation}
+  which reduces to standard ARI when all predictions are non-negative (e.g., clean benchmarks with \texttt{noise="assign"}).
+
+  \item \textbf{Signal-only ARI (\arisig):}
+  \begin{equation}
+  \label{eq:ari-signal}
+  \arisig(y, \hat{y}) \;=\; \mathrm{ARI}\bigl(y_{\mathcal{S}},\; \operatorname{sing}(\hat{y}_{\mathcal{S}})\bigr),
+  \end{equation}
+  measuring cluster recovery strictly on true signal entities $\mathcal{S}$ while penalizing unclustered signals as singletons (defined whenever $N_{\mathrm{bg}} > 0$ and $N_{\mathrm{sig}} > 1$).
+
+  \item \textbf{Pairwise $F_1$ (\pairfone):}
+  Define true co-clustered signal pairs $M_{\mathrm{true}} = \sum_{k \ge 0} \binom{|\{i \in \mathcal{S} : y_i = k\}|}{2}$, predicted co-clustered pairs $M_{\mathrm{pred}} = \sum_{c \ge 0} \binom{|\{i : \hat{y}_i = c\}|}{2}$ (so unassigned entities form no pairs, whereas leaked background in cluster $c$ generates false-positive pairs), and true-positive pairs $\mathrm{TP}_{\mathrm{pair}} = \sum_{k \ge 0, c \ge 0} \binom{|\{i \in \mathcal{S} : y_i = k,\, \hat{y}_i = c\}|}{2}$.
+  Defining pairwise precision and recall alongside their harmonic mean,
+  \begin{equation}
+  \label{eq:pair-f1}
+  P_{\mathrm{pair}} = \frac{\mathrm{TP}_{\mathrm{pair}}}{\max(M_{\mathrm{pred}}, 1)}, \qquad
+  R_{\mathrm{pair}} = \frac{\mathrm{TP}_{\mathrm{pair}}}{\max(M_{\mathrm{true}}, 1)}, \qquad
+  \pairfone(y, \hat{y}) = \frac{2\, P_{\mathrm{pair}}\, R_{\mathrm{pair}}}{P_{\mathrm{pair}} + R_{\mathrm{pair}}}
+  \end{equation}
+  (taking value $0$ if $P_{\mathrm{pair}} + R_{\mathrm{pair}} = 0$).
+
+  \item \textbf{Background $F_1$ (\bgfone):}
+  Let $\mathrm{TP}_{\mathrm{bg}} = \sum_{i=1}^{N} \Ind[y_i = \labbg \wedge \hat{y}_i = \labbg]$, $\mathrm{FP}_{\mathrm{bg}} = \sum_{i=1}^{N} \Ind[y_i \ge 0 \wedge \hat{y}_i = \labbg]$, and $\mathrm{FN}_{\mathrm{bg}} = \sum_{i=1}^{N} \Ind[y_i = \labbg \wedge \hat{y}_i \ne \labbg]$.
+  Then
+  \begin{equation}
+  \label{eq:bg-f1}
+  \bgfone(y, \hat{y}) \;=\; \frac{2\,\mathrm{TP}_{\mathrm{bg}}}{2\,\mathrm{TP}_{\mathrm{bg}} + \mathrm{FP}_{\mathrm{bg}} + \mathrm{FN}_{\mathrm{bg}}}.
+  \end{equation}
+  Crucially, abstention ($\hat{y}_i = \lababs$) is \emph{not} a positive background claim: abstaining on a signal entity does not incur $\mathrm{FP}_{\mathrm{bg}}$, whereas abstaining on true background incurs $\mathrm{FN}_{\mathrm{bg}}$.
+
+  \item \textbf{Background leakage (\bgleak) and signal coverage (\cov):}
+  \begin{equation}
+  \label{eq:leak-cov}
+  \bgleak(y, \hat{y}) \;=\; \frac{1}{N_{\mathrm{bg}}} \sum_{i \in \mathcal{B}} \Ind[\hat{y}_i \ge 0],
+  \qquad
+  \cov(y, \hat{y}) \;=\; \frac{1}{N_{\mathrm{sig}}} \sum_{i \in \mathcal{S}} \Ind[\hat{y}_i \ge 0],
+  \end{equation}
+  paired with the abstention share $\frac{1}{N}\sum_{i=1}^{N} \Ind[\hat{y}_i = \lababs]$.
+  In our high-dimensional collapse diagnostics (\cref{sec:high-d-theory}), we further decompose \bgleak\ into background absorbed by \emph{pure-background clusters} (predicted clusters whose composition is $\ge 80\%$ true background) versus \emph{signal-cluster contamination} ($< 80\%$ true background).
+
+  \item \textbf{Outlier-aware clustering similarity (\fstar):}
+  To complement pair-counting ARI with a set-matching external score specifically designed for clusterings with outliers, we adopt the exact $F^{\ast}_{\mathrm{wo}}$ measure of \citet{dewolfe2026pragmatic}.
+  Let $\mathcal{C}^{(1)} = \{C_a^{(1)}\}_{a=1}^{K}$ and $O^{(1)} = \mathcal{B}$ denote the true clusters and outliers, and $\mathcal{C}^{(2)} = \{C_b^{(2)}\}_{b=1}^{\hat{K}}$ and $O^{(2)} = \{i : \hat{y}_i < 0\}$ denote predicted clusters and unclustered entities.
+  Define the outlier Jaccard similarity $J_O = |O^{(1)} \cap O^{(2)}| / |O^{(1)} \cup O^{(2)}|$ (or $0$ if $O^{(1)} \cup O^{(2)} = \emptyset$), clustered fractions $\alpha = 1 - |O^{(1)}|/N$ and $\beta = 1 - |O^{(2)}|/N$, and size-weighted best-match Jaccard scores
+  \[
+  F^{\ast}_{\mathrm{lw}} = \sum_{a=1}^{K} \frac{|C_a^{(1)}|}{\sum_{a'} |C_{a'}^{(1)}|} \max_{b} \frac{|C_a^{(1)} \cap C_b^{(2)}|}{|C_a^{(1)} \cup C_b^{(2)}|},
+  \qquad
+  F^{\ast}_{\mathrm{rw}} = \sum_{b=1}^{\hat{K}} \frac{|C_b^{(2)}|}{\sum_{b'} |C_{b'}^{(2)}|} \max_{a} \frac{|C_a^{(1)} \cap C_b^{(2)}|}{|C_a^{(1)} \cup C_b^{(2)}|}.
+  \]
+  Then
+  \begin{equation}
+  \label{eq:fstar}
+  \fstar(y, \hat{y}) \;=\; \frac{1}{2}\Bigl[(1-\alpha) J_O + \alpha F^{\ast}_{\mathrm{lw}} + (1-\beta) J_O + \beta F^{\ast}_{\mathrm{rw}}\Bigr] \in [0, 1],
+  \end{equation}
+  with boundary conventions $\fstar = 1$ if $\mathcal{C}^{(1)} = \mathcal{C}^{(2)} = \emptyset$, and $F^{\ast}_{\mathrm{lw}} = 0$ (resp.\ $F^{\ast}_{\mathrm{rw}} = 0$) when $\mathcal{C}^{(1)} = \emptyset$ (resp.\ $\mathcal{C}^{(2)} = \emptyset$).
+
+  \item \textbf{Selective Risk--Coverage and Normalized \aurc:}
+  Adapting selective classification~\citep{elyaniv2010foundations,geifman2017selective} to unsupervised clustering, consider a family of outputs $\{\hat{y}^{(\theta)}\}$ indexed by an abstention threshold $\theta$ (e.g., Stage-2 voting threshold $\tau_{\mathrm{conf}}$ in \distlag, tuple repair threshold $\tau_{\mathrm{rej}}$ in \distlabel, membership probability in \hdbscan, or centroid-distance quantile in \kmeans).
+  At each threshold $\theta$, we record signal coverage $c(\theta) = \cov(y, \hat{y}^{(\theta)})$ and selective error on assigned entities, evaluated via either assigned-signal ARI risk $r_{\mathrm{ARI}}(\theta) = 1 - \mathrm{ARI}\bigl(y_{\mathcal{S} \cap \hat{\mathcal{S}}^{(\theta)}},\, \hat{y}^{(\theta)}_{\mathcal{S} \cap \hat{\mathcal{S}}^{(\theta)}}\bigr)$ or assigned pairwise risk $r_{\mathrm{PF1}}(\theta) = 1 - \pairfone\bigl(y_{\hat{\mathcal{S}}^{(\theta)}},\, \hat{y}^{(\theta)}_{\hat{\mathcal{S}}^{(\theta)}}\bigr)$.
+  Ordering the unique achievable coverage levels $c_{\min} = c_1 < \dots < c_m = c_{\max}$ (averaging risk across identical coverage points), we compute the range-normalized Area Under the Risk--Coverage Curve:
+  \begin{equation}
+  \label{eq:aurc}
+  \aurc_{\mathrm{norm}} \;=\; \frac{1}{c_{\max} - c_{\min}} \int_{c_{\min}}^{c_{\max}} r(c)\,dc
+  \end{equation}
+  via trapezoidal integration (reducing to $r(c_1)$ when $c_{\max} = c_{\min}$).
+  Normalizing by $c_{\max} - c_{\min}$ yields the mean selective clustering error over each method's active coverage interval (lower is better), enabling fair comparison between methods whose abstention mechanisms span different coverage ranges.
+\end{enumerate}
+
+\Cref{tab:notation} provides a single-page quick reference for all three-valued labels, internal routing codes, calibration controls, evaluation metrics, and background-injection regimes used across Sections~\ref{sec:method}--\ref{sec:conclusion}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Quick-reference summary of notation, routing codes, evaluation metrics, and background-injection regimes used throughout the preprint ($\uparrow$ higher is better; $\downarrow$ lower is better).}
+  \label{tab:notation}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.06}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Symbol / Term} & \textbf{Plain-English Meaning and Role} \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{Three-Valued Outputs, Rules, and Calibration Controls}} \\
+    \midrule
+    $k \ge 0$ / $\labbg$ / $\lababs$ &
+      Assigned signal cluster ID ($k \ge 0$); explicit unstructured background claim ($\labbg$); selective abstention / uncertain boundary deferral ($\lababs$). \\
+    \texttt{L}, \texttt{R}, \texttt{LR} rules &
+      Per-channel background rule in \distlag: \texttt{L} overrides unanimous per-channel noise to $\labbg$ (\texttt{N1}); \texttt{R} reclassifies unconfirmed Stage-1 fused noise to $\lababs$ (\texttt{N2}); \texttt{LR} applies both. \\
+    \texttt{N1}, \texttt{S1}, \texttt{C1} ($\to \labbg$) &
+      Internal routing codes emitting explicit background $\labbg$: unanimous per-channel noise (\texttt{N1}), confirmed Stage-1 fused noise (\texttt{S1}), or all-channel Stage-1 noise in \distlabel\ (\texttt{C1}). \\
+    \texttt{N2}, \texttt{S3}, \texttt{CX} ($\to \lababs$) &
+      Internal routing codes emitting selective abstention $\lababs$: Stage-1 noise contradicted by $\ge 1$ channel (\texttt{N2}), Stage-2 low-confidence border point (\texttt{S3}), or unrepaired tuple in \distlabel\ (\texttt{CX}). \\
+    \texttt{[S1: ...]} &
+      Controlled Stage-1 scale-selector ablation keeping the entire \distlag\ pipeline identical and swapping \emph{only} the Stage-1 selector on fused matrix $\bar{U}$ (\cref{tab:variants}). \\
+    \minms, \texttt{conf}, \texttt{reject} &
+      \minms: adaptive logarithmic per-channel neighborhood floor $\max(3,\min(10,\operatorname{round}(\log_2\max(8,N))))$ for $D \ge 2$; \texttt{conf} ($\tau_{\mathrm{conf}}$): Stage-2 $k$-NN vote threshold; \texttt{reject} ($\tau_{\mathrm{rej}}$): \distlabel\ tuple-repair cap in multiples of each cluster's 95th-percentile radius. \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{Evaluation Modes and Metrics}} \\
+    \midrule
+    \texttt{unknown\_k} / \texttt{oracle\_k} &
+      Label-free evaluation (no true $K$ supplied; primary regime) vs.\ upper-bound reference where ground-truth $K$ is supplied to partitional baselines. \\
+    \arial\ ($\uparrow$) / \aristr\ ($\uparrow$) &
+      \arial: singletonizes every background/unassigned entry (primary when $f > 0$); \aristr: collapses unassigned points into one label (primary on clean $f = 0$ panels). \\
+    \arisig\ ($\uparrow$) / \fstar\ ($\uparrow$) &
+      \arisig: ARI restricted to true signal entities; \fstar: outlier-aware set-matching clustering similarity \citep{dewolfe2026pragmatic}. \\
+    \bgfone\ ($\uparrow$) / \bgleak\ ($\downarrow$) &
+      \bgfone: precision--recall on explicit $\labbg$ claims only ($\lababs$ is not a background claim); \bgleak: fraction of true background absorbed into signal clusters ($k \ge 0$). \\
+    \aurc\ ($\downarrow$) / \cov\ ($\uparrow$) &
+      Range-normalized Area Under the Risk--Coverage Curve (mean selective error over active coverage) and fraction of true signal entities assigned to $k \ge 0$. \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{Background-Injection Regimes (Sections~\ref{sec:protocol-bg}--\ref{sec:results})}} \\
+    \midrule
+    \iaaft\ (unstructured) &
+      Phase-randomized Fourier surrogates preserving each channel's exact power spectrum and marginal distribution while destroying temporal phase and cross-channel synchrony. \\
+    \ood\ (coherent donor) &
+      Real Out-of-Distribution series from an unrelated archive dataset, z-norm matched per channel; forms coherent multi-member foreign clusters in every channel. \\
+    \texttt{singletons} ($\le 1$/class) &
+      Unique single-instance outlier classes ($\le 1$ series per donor class, no duplicate peers), preventing coherent foreign clusters. \\
+    \texttt{Random BG} (synthetic) &
+      Unstructured synthetic background series lacking shared cluster templates. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

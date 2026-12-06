@@ -1,0 +1,52 @@
+\section{Related Work}
+\label{sec:related}
+
+Our work sits at the intersection of time series clustering, multi-view representation fusion, density-based clustering with label-free hyperparameter selection, and selective prediction.
+
+\subsection{Elastic and Shape-Based Time Series Clustering and Benchmarks}
+\label{sec:related-ts}
+
+The dominant paradigm in time series clustering pairs partitional algorithms (\kmeans\ or \kmedoids) with phase- or warp-invariant dissimilarities.
+\kshape~\citep{paparrizos2015kshape,paparrizos2017fast} optimizes normalized cross-correlation under z-normalization via an iterative spectral centroid update, offering invariance to amplitude scaling and phase shifts.
+In extensive evaluations across the UCR archive~\citep{dau2019ucr}, \citet{javed2020benchmark} and \citet{holder2024review} demonstrated that elastic distances---notably Dynamic Time Warping (DTW), often paired with DTW Barycenter Averaging (DBA)~\citep{petitjean2011dba} for centroid updates, and Move-Split-Merge (MSM)~\citep{stefan2013msm}---together with fast \kmedoids\ solvers such as FastPAM~\citep{schubert2021fastpam} outperform Euclidean baselines on clean univariate benchmarks, albeit at quadratic pairwise cost.
+More recently, \kasba~\citep{holder2026kasba} accelerated elastic centroid clustering via subsampled MSM assignments and barycenter averaging inside the \texttt{aeon} toolkit~\citep{middlehurst2024aeon} (complementing \texttt{tslearn}~\citep{tavenard2020tslearn}), while \citet{paparrizos2023odyssey} and \citet{paparrizos2025comprehensive} broadened comparative evaluation across data mining, machine learning, and deep clustering families.
+Crucially, however, these benchmarks evaluate \emph{exhaustive} partitions under \emph{known} $K$ on clean UCR/UEA splits~\citep{bagnall2018uea,dau2019ucr}.
+They neither inject unstructured background series nor measure selective abstention, and their iterative elastic centroids degrade or time out when forced to sweep unknown $k$ on large multivariate panels with $15\%$--$50\%$ noise.
+
+\subsection{Feature-Based Representations and Multi-View Fusion}
+\label{sec:related-features}
+
+An alternative line embeds each series into fixed-length statistical, spectral, or dynamical descriptors before clustering.
+\catchtt~\citep{lubba2019catch22} distills $22$ canonical time series features capturing autocorrelation, distributional shape, and simple forecastability; it is fast ($O(NTD)$) and interpretable, though sensitive to feature-scale mismatch and missing cross-channel temporal synchrony.
+High-dimensional random convolutional kernel transforms such as ROCKET~\citep{dempster2020rocket} likewise provide fast discriminative embeddings for supervised time series classification, though their thousands of unnormalized kernel projections require careful scaling and dimensionality reduction in unsupervised clustering with background.
+In harmonic analysis, wavelet scattering transforms~\citep{mallat2012group,bruna2013invariant}, implemented efficiently in \texttt{kymatio}~\citep{andreux2020kymatio}, construct multi-scale representations that are translation-invariant and Lipschitz-stable to small time warps, capturing local oscillatory texture that correlation metrics miss.
+Complementarily, Bandt--Pompe ordinal (permutation) patterns~\citep{bandt2002permutation} encode local rank-order motifs that are strictly invariant to any strictly increasing amplitude transformation and separate structured dynamics from unstructured noise.
+
+Combining heterogeneous dissimilarities across modalities or channels requires reconciling incompatible metric scales.
+Similarity Network Fusion (\snf)~\citep{wang2014snf} iteratively diffuses normalized $k$-nearest-neighbor affinity graphs across views and is widely used in multi-omics clustering; graph community detectors such as Leiden~\citep{traag2019leiden} likewise operate on $k$NN affinity graphs without requiring $K$ upfront.
+However, $k$NN graph constructions connect every node to $k$ neighbors regardless of absolute sparsity, causing background series to form dense local communities (\cref{tab:uea-bg}).
+By contrast, \distfuse\ aligns three complementary views (rank correlation, wavelet scattering, and ordinal patterns) onto a common uniform $[0,1]$ scale via pairwise ECDF rank transforms before density-based clustering, preserving global density contrast between signal clusters and sparse background.
+
+\subsection{Density Clustering, Label-Free Calibration, and Noise-Aware Validation}
+\label{sec:related-density}
+
+Density-based methods naturally discover unknown $K$ while rejecting low-density outliers.
+Building on DBSCAN~\citep{ester1996dbscan}, \hdbscan~\citep{campello2013hdbscan,campello2015hierarchical,mcinnes2017hdbscan} extracts clusters of varying density via a condensed mutual-reachability hierarchy, though its output still depends strongly on \texttt{min\_cluster\_size} and \texttt{min\_samples}.
+In model-based clustering, improper-component Gaussian mixtures such as OTRIMLE~\citep{coretto2016otrimle} explicitly model background via a uniform noise component, but assume low-dimensional Euclidean embeddings rather than arbitrary multi-view time series distances.
+
+Selecting density-clustering hyperparameters without labels has traditionally relied on internal validity indices: Silhouette~\citep{rousseeuw1987silhouettes} (which biases toward convex, noise-free partitions), Density-Based Clustering Validation (\dbcv)~\citep{moulavi2014dbcv}, and the recent noise-aware density index \disco~\citep{beer2026disco}.
+Persistent Multiscale Density-based Clustering (\plscan)~\citep{bot2025plscan} takes a direct topological approach, selecting \texttt{min\_cluster\_size} by maximizing total cluster persistence across the single-linkage hierarchy in a single pass.
+Our work benchmarks \plscan\ (both distance- and size-weighted persistence) directly against \dbcv, \disco, and an internal permutation-null grid heuristic (\texttt{A5m}) on precomputed multi-view time series matrices (\cref{sec:results-autocal,tab:autocal-selectors}), and uncovers the necessity of logarithmic \minms\ scaling in per-channel \plscan\ to counteract high-dimensional background collapse.
+
+On the evaluation side, classical Adjusted Rand Index~\citep{hubert1985comparing} treats all noise-labeled points as a single cluster when applied naively (\aristr), inadvertently rewarding methods that dump background into one bin or conflate abstention with noise.
+\citet{dewolfe2026pragmatic} recently introduced the outlier-aware external measure \fstar\ to compare clusterings with overlaps and outliers in a principled way.
+We adopt \fstar\ alongside singletonized \arial, \bgfone, and \bgleak\ to evaluate both signal partitioning and background rejection without metric gaming.
+
+\subsection{Selective Prediction and Risk--Coverage Analysis}
+\label{sec:related-selective}
+
+Selective classification~\citep{elyaniv2010foundations,geifman2017selective} equips a predictor with an explicit abstention option, evaluating the trade-off between coverage (fraction of instances predicted) and selective risk (error rate on predicted instances) via the Area Under the Risk--Coverage Curve (\aurc).
+While ubiquitous in supervised classification and uncertainty quantification, selective abstention has rarely been formalized in unsupervised time series clustering, where density clusterers collapse ``background noise'' and ``uncertain signal'' into a single \labbg\ state.
+Our three-valued formulation (\cref{sec:problem}) transfers the selective risk--coverage lens to unsupervised panels by separating explicit background claims (\labbg) from confidence-gated abstentions (\lababs), enabling practitioners to audit risk--coverage curves over \texttt{conf} or \texttt{reject} thresholds independently of background detection.
+This formulation is distinct from \emph{three-way clustering} rooted in three-way decision theory~\citep{yao2012outline,yu2016threeway} and \emph{evidential/credal clustering} such as EVCLUS~\citep{denoeux2004evclus} and ECM~\citep{masson2008ecm}.
+Whereas three-way and evidential clustering represent each cluster by a pair of per-cluster core and fringe (or belief-mass) regions to model overlapping or imprecise cluster boundaries, three-valued panel clustering emits a single global label from $\{0,\dots,\hat{K}-1\} \cup \{\labbg, \lababs\}$ in which \labbg\ is a positive global background claim scored by \bgfone\ and \bgleak, while \lababs\ is a global selective abstention scored via risk--coverage \aurc.

@@ -1,0 +1,197 @@
+\documentclass[11pt,letterpaper]{article}
+
+% ============================================================================
+% Page Geometry, Encoding, and Typography (arXiv pdflatex compatible)
+% ============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% ============================================================================
+% Mathematics & Theorems
+% ============================================================================
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+
+% ============================================================================
+% Figures, Tables, Algorithms, and Lists
+% ============================================================================
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{threeparttable}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage{xcolor}
+
+% ============================================================================
+% Bibliography & Cross-Referencing
+% ============================================================================
+\usepackage[round,authoryear]{natbib}
+\usepackage{xurl}
+\definecolor{linkblue}{RGB}{24,78,136}
+\definecolor{citegreen}{RGB}{18,104,70}
+\usepackage[
+  colorlinks=true,
+  linkcolor=linkblue,
+  citecolor=citegreen,
+  urlcolor=linkblue,
+  bookmarksopen=true,
+  pdfauthor={Maxim Kolodyazhny},
+  pdftitle={DistFuse: Three-Valued Clustering of Multivariate Time Series Panels with Background and Abstention}
+]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+% ============================================================================
+% Theorem Environments (defined after cleveref for clean \cref support)
+% ============================================================================
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{corollary}{Corollary}[section]
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{assumption}{Assumption}[section]
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+% ============================================================================
+% Typography & Header Polish
+% ============================================================================
+\captionsetup{font=small,labelfont=bf}
+\sisetup{detect-all}
+\graphicspath{{figures/}}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{gray}{DistFuse: Three-Valued Clustering of Multivariate Time Series Panels with Background and Abstention}}
+\fancyhead[R]{\footnotesize\textcolor{gray}{\thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[C]{\footnotesize\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% ============================================================================
+% Semantic Macros (shared contract for all section writers)
+% ============================================================================
+% Methods and algorithms
+\newcommand{\distfuse}{\textnormal{\textsc{DistFuse}}}
+\newcommand{\distlag}{\textnormal{\textsc{DistLagFuse}}}
+\newcommand{\distlabel}{\textnormal{\textsc{DistLabelLagFuse}}}
+\newcommand{\plscan}{\textnormal{\textsc{PLSCAN}}}
+\newcommand{\hdbscan}{\textnormal{\textsc{HDBSCAN}}}
+\newcommand{\dbcv}{\textnormal{\textsc{DBCV}}}
+\newcommand{\disco}{\textnormal{\textsc{DISCO}}}
+\newcommand{\kasba}{\textnormal{\textsc{KASBA}}}
+\newcommand{\kshape}{$k$-Shape}
+\newcommand{\kmeans}{$k$-means}
+\newcommand{\kmedoids}{$k$-medoids}
+\newcommand{\snf}{\textnormal{\textsc{SNF}}}
+\newcommand{\catchtt}{\texttt{catch22}}
+\newcommand{\knnleiden}{$k$NN+Leiden}
+
+% Evaluation metrics and benchmark terms
+\newcommand{\arial}{\ensuremath{\mathrm{ARI}_{\text{all}}}}
+\newcommand{\aristr}{\ensuremath{\mathrm{ARI}_{\text{strict}}}}
+\newcommand{\arisig}{\ensuremath{\mathrm{ARI}_{\text{signal}}}}
+\newcommand{\pairfone}{\ensuremath{\mathrm{Pair\text{-}F}_1}}
+\newcommand{\bgfone}{\ensuremath{\mathrm{BG\text{-}F}_1}}
+\newcommand{\bgleak}{\ensuremath{\mathrm{BG\text{-}Leak}}}
+\newcommand{\cov}{\ensuremath{\mathrm{Cov}}}
+\newcommand{\fstar}{\ensuremath{F^{\ast}}}
+\newcommand{\aurc}{\ensuremath{\mathrm{AURC}}}
+\newcommand{\minms}{\ensuremath{\mathrm{min\_ms}}}
+\newcommand{\holdout}{\texttt{holdout3}}
+\newcommand{\iaaft}{\textnormal{\textsc{IAAFT}}}
+\newcommand{\ood}{\textnormal{\textsc{OOD}}}
+
+% Three-valued outputs and math operators
+\newcommand{\labbg}{\ensuremath{-1}}
+\newcommand{\lababs}{\ensuremath{-2}}
+\newcommand{\R}{\ensuremath{\mathbb{R}}}
+\newcommand{\E}{\ensuremath{\mathbb{E}}}
+\newcommand{\Var}{\ensuremath{\mathrm{Var}}}
+\newcommand{\Prob}{\ensuremath{\mathbb{P}}}
+\newcommand{\Ind}{\ensuremath{\mathbb{I}}}
+\newcommand{\codeurl}{\url{https://github.com/xCthulhuFtagn/distfuse}}
+\newcommand{\freezetag}{\texttt{v0.4.1-paper-freeze}}
+
+% ============================================================================
+% Title & Metadata
+% ============================================================================
+\title{%
+  \vspace{-1.2em}
+  \rule{\linewidth}{1.2pt}\\[0.6em]
+  {\LARGE\bfseries \distfuse: Three-Valued Clustering of Multivariate Time Series Panels with Background and Abstention}\\[0.5em]
+  \rule{\linewidth}{0.6pt}
+}
+
+\author{%
+  \textbf{Maxim Kolodyazhny}\\
+  \texttt{mkolodyazhny@gmail.com}\\[0.35em]
+  \small Code \& Reproducibility: \codeurl\ (tag \freezetag)
+}
+
+\date{\small Preprint --- \today}
+
+% ============================================================================
+% Document Body
+% ============================================================================
+\begin{document}
+
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+Real-world multivariate time series panels rarely partition cleanly into exhaustive, known-$k$ clusters: substantial fractions behave as unstructured background noise or ambiguous boundary series.
+We formalize \emph{three-valued time series panel clustering}, emitting cluster IDs $k \ge 0$, explicit background claims (\labbg), or selective abstentions (\lababs) to decouple noise rejection from uncertainty deferral.
+We analyze \emph{high-dimensional background collapse}---where averaging distances across $D$ independent background channels contracts dispersion as $D^{-1/2}$ and induces spurious pure-background clusters while per-channel unanimity decays as $p^D$---and present \distfuse\ \texttt{v0.4.1} (\distlag\ and \distlabel).
+\distfuse\ fuses scale-free Spearman correlation, wavelet scattering, and ordinal patterns via ECDF ranks ($1{:}2{:}1$), distance-persistence \plscan\ calibration, lag-aware Stage-2 refinement, and an \texttt{LR} background rule stabilized by a logarithmic neighborhood floor \minms.
+Across $13{,}608$ audited single-threaded runs in $12$ studies, \distlag\ (\texttt{LR}) ranks first on unknown-$k$ Public UEA under $+30\%$ \iaaft\ unstructured phase-randomized surrogates (singletonized $\arial = 0.304$, rank $2.29$), $+30\%$ unique-class singletons ($\arial = 0.408$, rank $2.50$), and $+50\%$ \iaaft\ ($\arial = 0.319$, rank $1.58$), scaling to $N=20{,}000$ in $612$\,s.
+In a single-shot locked \holdout\ verification (\freezetag, zero re-tuning), it ranks first on synthetic \holdout\ (7-method rank $2.99$; \minms\ rescue $20/0/0$ at $D \ge 8$, raising \bgfone\ from $0.105$ to $0.710$), \texttt{UEA\_HOLDOUT3} $+30\%$ background ($3.58$/$3.67$), and all $12$ unseen real datasets combined ($3.90$/$4.20$).
+Honest boundaries remain: coherent external-donor \ood\ classes stay dense in every channel (UEA $+30\%$ \ood\ $\bgleak = 0.907$), \knnleiden\ leads on clean background-free UEA, and \disco+\texttt{LR} beats \plscan\ \texttt{distance} on univariate ($D=1$) \texttt{UCR\_HOLDOUT3}.
+\end{abstract}
+
+\input{sections/01_intro}
+\input{sections/02_related_work}
+\input{sections/03_problem_and_metrics}
+\input{sections/04_method}
+\input{sections/05_protocol}
+\input{sections/06_results}
+\input{sections/07_ablations_and_scaling}
+\input{sections/08_limitations_conclusion}
+
+\FloatBarrier
+\bibliographystyle{abbrvnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{sections/09_appendix}
+
+\end{document}

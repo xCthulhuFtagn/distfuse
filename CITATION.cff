@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use DistFuse or the benchmark protocol in your research, please cite both the software and the preprint below."
+type: software
+title: "distfuse: Three-Valued Clustering of Multivariate Time Series Panels with Background and Abstention"
+version: "0.4.1"
+date-released: "2026-11-25"
+license: MIT
+repository-code: "https://github.com/xCthulhuFtagn/distfuse"
+url: "https://github.com/xCthulhuFtagn/distfuse"
+authors:
+  - family-names: Kolodyazhny
+    given-names: Maxim
+    email: mkolodyazhny@gmail.com
+abstract: >-
+  distfuse is a scikit-learn-compatible Python package for three-valued clustering
+  of multivariate time series panels with explicit background separation (-1),
+  abstention (-2), scale invariance, shift tolerance, and label-free Stage-1
+  auto-calibration via PLSCAN persistence.
+keywords:
+  - time series clustering
+  - multivariate time series
+  - three-valued clustering
+  - selective clustering
+  - background separation
+  - HDBSCAN
+  - PLSCAN
+  - wavelet scattering
+  - ordinal patterns
+  - scikit-learn
+preferred-citation:
+  type: article
+  title: "DistFuse: Three-Valued Clustering of Multivariate Time Series Panels with Background and Abstention"
+  authors:
+    - family-names: Kolodyazhny
+      given-names: Maxim
+      email: mkolodyazhny@gmail.com
+  year: 2026
+  url: "https://github.com/xCthulhuFtagn/distfuse"
+  notes: "arXiv v1 preprint (2026); code and protocol frozen at tag v0.4.1-paper-freeze (commit c384a42)."

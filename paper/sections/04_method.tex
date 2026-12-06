@@ -1,0 +1,333 @@
+\section{The \distfuse\ Framework and High-Dimensional Background Collapse}
+\label{sec:method}
+
+\distfuse\ (\texttt{v0.4.1}, frozen at tag \freezetag) is a scale-free, label-free multi-view clustering framework for multivariate time series panels $X \in \R^{N \times T \times D}$.
+It comprises two architectures sharing the same distance and calibration backbone: \distlag\ (early ECDF distance fusion with per-channel background verification, the frozen default) and \distlabel\ (late per-channel label-tuple fusion).
+\Cref{fig:pipeline} illustrates the full \distlag\ pipeline, and \cref{alg:distfuse} summarizes both architectures.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig1_pipeline.pdf}
+  \caption{Three-row overview of the frozen \distfuse\ \texttt{v0.4.1} (\distlag) pipeline. \emph{Top row (Stage~0 --- scale alignment before Stage~1):} Each channel $d \in \{1,\dots,D\}$ produces three scale-free views---Spearman ($w=1$), wavelet scattering ($w=2$, signed-log + wavelet cosine), and Bandt--Pompe ordinal patterns ($w=1$)---which \textbf{ECDF Rank Alignment \& Fusion} maps onto a shared $[0,1]$ rank scale into per-channel matrices $\bar{U}^{(d)}$ and their channel average $\bar{U}$ before any clustering runs. \emph{Middle row (Stage~1 coarse clustering $\to$ Stage~2 lag-aware fine refinement):} \textbf{Stage~1: \plscan\ (Coarse)} performs label-free multiscale density clustering directly on $\bar{U}$, selecting $(m_{\mathrm{cs}}^{\ast}, m_s)$ via maximum distance persistence to produce coarse groups $G_r$ plus tentative \texttt{S1} noise; inside each coarse group ($n_r \ge 12$), \textbf{Stage~2} runs three sequential sub-steps: \textbf{(2a)~Lag Alignment} (1D median filter $w{=}7$ + shifted Spearman $\pm L$), \textbf{(2b)~Stage-2 \hdbscan\ (Fine Split)} (leaf stability plateau $\mathrm{ARI} \ge 0.8$ gated by permutation-null $f_{\mathrm{core}} > f_{\mathrm{null}}$ to obtain core subclusters and non-core points), and \textbf{(2c)~$k$-NN Core Voting} (holdout-$k$ core voting with confidence threshold $\tau_{\mathrm{conf}} = 0.8$, outputting tentative clusters $k \ge 0$ or borderline abstentions \texttt{S3}). \emph{Bottom row (\texttt{LR} background gate $\to$ final three-valued output):} Independent per-channel \plscan\ runs on each $\bar{U}^{(d)}$ with adaptive floor $m_s \ge \minms$ compute the unanimous-noise flag $u_i = \Ind[\forall d,\, \hat{c}^{(1)}_{i,d} = \labbg]$. \textbf{Rule~\texttt{R}} filters Stage-1 \texttt{S1} noise (reclassifying unconfirmed \texttt{S1} with $u_i = 0$ to \lababs\ \texttt{N2}, while confirming $u_i = 1$ as \labbg\ \texttt{S1}), and \textbf{Rule~\texttt{L}} filters all Stage-2 tentative clusters and \texttt{S3} abstentions (overriding unanimous noise $u_i = 1$ to \labbg\ \texttt{N1}), yielding the final three-valued partition (signal $k \ge 0$, abstention \lababs, and background \labbg).}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Scale-Free Preprocessing and Three Complementary Views}
+\label{sec:method-views}
+
+Real-world panel entities vary by orders of magnitude in amplitude and exhibit distinct structural signatures: positional synchrony, multi-scale oscillatory texture, and local monotonic motifs.
+Rather than relying on a single elastic distance, \distfuse\ computes three complementary dissimilarities per channel $d \in \{1,\dots,D\}$ on the $N \times T$ matrix $X^{(d)} = X_{:,:,d}$:
+
+\paragraph{Scale-free preprocessing.}
+By default, \texttt{preprocess="log"} removes arbitrary multiplicative scale and compresses heavy spikes on each row $v = x_{i,:,d} \in \R^T$ prior to Spearman and scattering extraction:
+\begin{equation}
+\label{eq:preprocess}
+s_i \;=\;
+\begin{cases}
+  |q_{0.8}(v)|, & \text{if } \max_t v_t > 0 \text{ and } q_{0.8}(v) \ne 0, \\
+  |\max_t v_t|, & \text{if } \max_t v_t \le 0 \text{ and } \max_t v_t \ne 0, \\
+  10^{-8}, & \text{otherwise},
+\end{cases}
+\qquad
+\tilde{v} \;=\; \log\!\bigl(1 + \tfrac{v}{s_i} - \min_t \tfrac{v_t}{s_i} + 10^{-8}\bigr).
+\end{equation}
+Because multiplying $v$ by any positive constant $\alpha > 0$ scales $s_i$ by $\alpha$ identically, $\tilde{v}$ is strictly invariant to positive multiplicative rescaling (up to floating-point rounding).
+In \distfuse's preprocessing API, users may alternatively apply per-channel \texttt{log1p}, \texttt{znorm}, or first-difference/log-return transforms (\texttt{diff}, \texttt{logdiff}, \texttt{log1pdiff}) when increments rather than levels carry cluster identity.
+
+\paragraph{View 1: Spearman rank correlation (\texttt{sp}).}
+Let $r(v) \in \R^T$ denote the average-tie rank vector of $\tilde{v}$, centered and $\ell_2$-normalized to unit norm (constant rows map to zero correlation).
+The zero-lag Spearman dissimilarity is
+\begin{equation}
+\label{eq:spearman}
+D^{\mathrm{sp}}_{ij} \;=\; \frac{1 - \rho(x_i, x_j)}{2} \;\in\; [0, 1], \qquad \rho(x_i, x_j) = \langle r(\tilde{x}_i), r(\tilde{x}_j) \rangle.
+\end{equation}
+Because ranks are invariant to any strictly increasing transformation, \texttt{sp} captures positional co-movement across time completely independently of amplitude scale, but is sensitive to phase shifts.
+Optional lag-tolerant Spearman (\texttt{lag} $= L$) maximizes $\rho$ over cyclic shifts $|s| \le L$ and symmetrizes $\max(\rho_{ij}, \rho_{ji})$; by default, zero-lag \texttt{sp} is used in Stage~1 and lag tolerance is deferred to Stage~2.
+
+\paragraph{View 2: First-order wavelet scattering (\texttt{sc}).}
+To capture multi-scale oscillatory and envelope structure invariant to small temporal translations and warps~\citep{mallat2012group,bruna2013invariant}, we apply the 1D Morlet wavelet scattering transform via \texttt{kymatio}~\citep{andreux2020kymatio} with $\mathrm{max\_order} = 1$, $Q = 4$ logarithmically spaced wavelets per octave, and $J = \min\bigl(7,\, \lfloor \log_2 T \rfloor - 1\bigr)$ octaves to $\tilde{X}^{(d)}$.
+Logarithmic octave spacing pools unstable high-frequency jitter into coarse wide bands while finely resolving low- and mid-frequency shape scales; taking the modulus and uniformly averaging each coefficient over time (with no hand-tuned frequency weights) suppresses local noise.
+The time-averaged coefficients are transformed via $\log(1 + \cdot)$ and z-normalized per coefficient across the $N$ entities within each scattering order $o \in \{0, 1\}$ (with stabilizer $10^{-8}$), placing all octaves on a comparable scale so the zeroth-order level ($o = 0$) and coarsest modes do not overwhelm the remaining shape octaves.
+Letting $z^{\mathrm{sc}}_i$ be the resulting $\ell_2$-normalized embedding, the scattering dissimilarity is the cosine distance $D^{\mathrm{sc}}_{ij} = \operatorname{clip}\bigl(1 - \langle z^{\mathrm{sc}}_i, z^{\mathrm{sc}}_j \rangle,\, 0,\, 2\bigr)$.
+
+\paragraph{View 3: Bandt--Pompe ordinal patterns (\texttt{ord}).}
+Following \citet{bandt2002permutation}, for each lag $\tau \in \mathcal{T}_{\mathrm{ord}} = (1, 4, 16)$ and every sliding window $\bigl(x_{i,t,d}, x_{i,t+\tau,d}, x_{i,t+2\tau,d}\bigr)$ of order $m = 3$ (which requires minimum series length $T \ge (m-1)\max(\mathcal{T}_{\mathrm{ord}}) + 2 = 34$), we record the empirical frequencies $p^{(\tau)}_i \in \Delta^{5}$ of the $3! = 6$ rank-order permutations (resolved stably by index, with an optional seventh bin \texttt{flat\_bin} for completely constant triples).
+Stacking the square-root frequencies across the $|\mathcal{T}_{\mathrm{ord}}| = 3$ lags gives a unit-norm embedding
+\begin{equation}
+\label{eq:ordinal}
+z^{\mathrm{ord}}_i \;=\; \frac{1}{\sqrt{|\mathcal{T}_{\mathrm{ord}}|}}\,\Bigl[\sqrt{p^{(1)}_i},\; \sqrt{p^{(4)}_i},\; \sqrt{p^{(16)}_i}\Bigr],
+\qquad
+D^{\mathrm{ord}}_{ij} \;=\; 1 - \langle z^{\mathrm{ord}}_i, z^{\mathrm{ord}}_j \rangle \;\in\; [0, 1],
+\end{equation}
+where $|\mathcal{T}_{\mathrm{ord}}|$ denotes the number of lags, so $D^{\mathrm{ord}}_{ij}$ equals $1$ minus the mean Bhattacharyya coefficient across lags.
+No amplitude preprocessing is needed: ordinal motifs are strictly invariant to any strictly increasing rescaling and separate structured dynamics from unstructured noise.
+
+\subsection{Exact and Sampled ECDF Rank Fusion}
+\label{sec:method-ecdf}
+
+The three views have incompatible ranges and tail shapes ($D^{\mathrm{sp}} \in [0,1]$, $D^{\mathrm{sc}} \in [0,2]$, $D^{\mathrm{ord}} \in [0,1]$), so naive linear or z-score combinations allow heavy-tailed components to dominate (\cref{tab:ablations}).
+\distfuse\ instead maps each component distance matrix $D^{(d,v)}$ ($v \in \{\mathrm{sp}, \mathrm{sc}, \mathrm{ord}\}$) to its empirical cumulative distribution function (ECDF) over off-diagonal pairs:
+\begin{equation}
+\label{eq:ecdf}
+U^{(d,v)}_{ij} \;=\; \frac{\operatorname{rank}_{\mathrm{avg}}\!\bigl(D^{(d,v)}_{ij}\bigr)}{m + 1} \;\in\; (0, 1),
+\qquad
+m = \frac{N(N-1)}{2},
+\end{equation}
+where $\operatorname{rank}_{\mathrm{avg}}$ assigns the midpoint rank across ties and places any non-finite distance (e.g., from a constant series) strictly above $\max(\text{finite}) + 1$.
+For $N \le N_{\mathrm{exact}} = 10{,}000$, \distfuse\ computes exact \texttt{float64} ranks in $O(N^2 \log N)$ time by sorting the upper triangle once and querying ranks via binary search (\texttt{searchsorted}) in blocks of $2 \times 10^6$ pairs, storing matrices in disk-backed \texttt{np.memmap} buffers to keep peak RAM proportional to a single upper triangle ($\approx 8m$ bytes) rather than dense in-memory copies.
+For $N > 10{,}000$, \distfuse\ switches automatically to a sampled \texttt{float32} ECDF built from $4 \times 10^6$ random off-diagonal pairs (fixed seed $12345$) and applied via blockwise piecewise-linear interpolation, preserving exact-vs-approximate clustering parity ($\mathrm{ARI} \ge 0.9963$ and $\max |\Delta D| \le 4 \times 10^{-4}$ up to $N=10{,}000$, \cref{tab:scalability}).
+
+On each channel $d$, the ECDF-transformed views are combined using configurable non-negative view weights $(w_{\mathrm{sp}}, w_{\mathrm{sc}}, w_{\mathrm{ord}})$---set by default to $(1, 2, 1)$---and aggregated across channels with configurable non-negative channel weights $\omega_d$ (uniform $\omega_d = 1$ by default):
+\begin{equation}
+\label{eq:fusion}
+\bar{U}^{(d)} \;=\; \frac{\sum_{v \in \{\mathrm{sp},\mathrm{sc},\mathrm{ord}\}} w_v\, U^{(d,v)}}{\sum_{v \in \{\mathrm{sp},\mathrm{sc},\mathrm{ord}\}} w_v},
+\qquad
+\bar{U} \;=\; \frac{\sum_{d=1}^{D} \omega_d\, \bar{U}^{(d)}}{\sum_{d=1}^{D} \omega_d},
+\end{equation}
+which under the frozen defaults reduces to $\bar{U}^{(d)} = \frac{1}{4}\bigl(U^{(d,\mathrm{sp})} + 2\,U^{(d,\mathrm{sc})} + U^{(d,\mathrm{ord})}\bigr)$ and $\bar{U} = \frac{1}{D}\sum_{d=1}^{D}\bar{U}^{(d)}$, followed by exact symmetrization $\bar{U} \leftarrow \frac{1}{2}(\bar{U} + \bar{U}^\top)$ and zeroing the diagonal.
+Both view and channel weights can be adjusted to match domain structure (e.g., setting $w_{\mathrm{sc}} = w_{\mathrm{ord}} = 0$ for pure cross-sectional synchrony panels in \cref{sec:results-real-panels}), while the frozen $(1, 2, 1)$ defaults remain robust across weight perturbations (\cref{tab:ablations}).
+
+\subsection{Stage 1: Label-Free Multiscale \plscan\ Calibration}
+\label{sec:method-stage1}
+
+To discover an unknown number of coarse groups while rejecting sparse background, Stage~1 builds the mutual-reachability single-linkage hierarchy on $\bar{U}$ and runs \plscan~\citep{bot2025plscan} via \texttt{fast\_plscan} over cluster sizes $m_{\mathrm{cs}} \in \bigl[\max(5, m_s),\, \max(6, \lfloor N/3 \rfloor)\bigr]$.
+\plscan\ selects the cluster-size threshold $m_{\mathrm{cs}}^{\ast}$ maximizing total cluster persistence across the hierarchy in a single pass.
+Based on our strictly \texttt{dev}-only selector study (\cref{sec:results-autocal,tab:autocal-selectors}), \distfuse\ \texttt{v0.4.1} freezes distance persistence (\texttt{persistence\_\allowbreak measure="distance"}) with base neighborhood $m_s = 3$ (while size persistence, \texttt{persistence\_\allowbreak measure="size"}, uses $m_s = 5$), matching our internal permutation-null grid heuristic (\texttt{A5m}) at $7.9\times$ lower selector overhead.
+Coarse labels $\hat{c}^{(1)} \in \{0,\dots,R-1\} \cup \{\labbg\}$ are extracted via Excess-of-Mass (\texttt{eom}) at $(m_{\mathrm{cs}}^{\ast}, m_s)$.
+If the selected cut yields fewer than $2$ clusters or zero persistence, Stage~1 falls back safely to conservative fixed default thresholds.
+Entities rejected by Stage~1 ($\hat{c}^{(1)}_i = \labbg$) receive failure source \texttt{S1} (tentative background \labbg).
+
+\subsection{Stage 2: Lag-Aware Refinement, Permutation Gating, and Core Voting}
+\label{sec:method-stage2}
+
+Stage~1 groups capture coarse shape families but may merge fine-grained subtypes that differ in localized oscillations or small temporal offsets.
+Stage~2 processes each coarse group $G_r = \{i : \hat{c}^{(1)}_i = r\}$ of size $n_r = |G_r|$ independently with a deterministic group-specific generator ($\text{seed} = 100000 + r$):
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Small-group guard:} If $n_r < 12$, $G_r$ is retained intact as a single cluster.
+  \item \textbf{Median-filtered lagged Spearman distance:} Each channel is denoised with a 1D median filter of window $7$ (removing isolated impulse spikes without distorting step edges), and pairwise distances within $G_r$ are computed using lag-tolerant Spearman averaged across channels without re-ranking (all channels share the $[0,1]$ scale).
+  Under the default \texttt{lag="auto"}, the cyclic lag allowance scales linearly with series length as $L = \max(1, \operatorname{round}(10\,T/500))$.
+  When the shift scale is unknown, \texttt{lag="auto\_tune"} evaluates a length-scaled candidate grid derived from $\mathcal{L}_{\mathrm{base}} = (0, 3, 10, 25)$ in a \emph{single cumulative pass} over rolled normalized rank inner products $R \cdot \operatorname{roll}(R, \pm s)^\top$ for $s = 0, \dots, \max(\mathcal{L})$---tracking the running entrywise maximum at each target lag $L \in \mathcal{L}$---and selects the lag maximizing the label-free internal criterion $\mathrm{sil}_{\mathrm{core}} \cdot f_{\mathrm{core}} \cdot \log_2\bigl(\max(2, K_L)\bigr)$, where $\mathrm{sil}_{\mathrm{core}}$ is the precomputed silhouette score on core points, $f_{\mathrm{core}}$ is the core fraction, and $K_L$ is the number of subclusters found by Step~3.
+  \item \textbf{Leaf stability plateau:} Setting $m_s^{(2)} = \max(3, \operatorname{round}(\log_2 n_r))$, we run \hdbscan\ (\texttt{leaf}) across a geometric grid of up to $7$ \texttt{min\_cluster\_size} values ($5$ if $n_r > 3000$) spanning $\bigl[\max(5, \lfloor n_r/100 \rfloor),\, \max(6, \lfloor n_r/3 \rfloor)\bigr]$, measure shared-core ARI between adjacent grid points, and select the midpoint of the longest plateau with $\mathrm{ARI} \ge 0.8$ (or the argmax stability point if none reaches $0.8$).
+  \item \textbf{Permutation-null gate:} Because \texttt{leaf} selection can partition even a homogeneous group on random distance fluctuations, we build an empirical structure-free null baseline that preserves the exact marginal distribution of pairwise distances within $G_r$ while destroying all cluster and transitive neighborhood structure. Specifically, we randomly permute the $\binom{n_r}{2}$ upper-triangular distances (re-symmetrizing with a zero diagonal) $B = 9$ times ($B = 5$ if $n_r > 3000$) and re-run \hdbscan\ (\texttt{leaf}) at the same selected $(m_{\mathrm{cs}}, m_s^{(2)})$ on each shuffled matrix. We define $f_{\mathrm{null}}$ as the maximum core fraction observed across those shuffled runs that produce $\ge 2$ clusters ($f_{\mathrm{null}} = 0$ if none do)---i.e., the largest share of points that \hdbscan\ can place into cores of a spurious multi-cluster split purely by chance under the same distance distribution. Serving as a fast empirical noise-floor gate (rather than a formal $p$-value test), the candidate split is accepted if and only if $K_r \ge 2$ and $f_{\mathrm{core}} > f_{\mathrm{null}}$; otherwise $G_r$ remains one intact cluster.
+  \item \textbf{Confidence-gated core voting (\texttt{S3}):} Within an accepted split, non-core points vote using their $k$ nearest core points, where $k \in \{5, 10, 15, 25, 40\}$ is selected by holding out $20\%$ of core points and maximizing recovery accuracy (defaulting to $k = 15$ when fewer than $25$ cores exist).
+  A non-core member receives the majority label if its vote share is at least $\tau_{\mathrm{conf}} = 0.8$; otherwise it is assigned selective abstention \lababs\ with source \texttt{S3}.
+  Groups exceeding \texttt{stage2\_max\_group} $= 8{,}000$ run Steps~2--4 on a uniform subsample of $8{,}000$ points and propagate labels via rectangular distances to subsample cores.
+\end{enumerate}
+
+\paragraph{LR background rule and noise-free mode.}
+After Stage~2, \distlag\ applies the per-channel \texttt{LR} background rule (with default \texttt{noise="background"}).
+For each channel $d \in \{1,\dots,D\}$, an independent Stage-1 \plscan\ run on $\bar{U}^{(d)}$ with neighborhood floor \minms\ (derived in \cref{sec:high-d-theory}) produces per-view coarse labels $\hat{c}^{(1)}_{i,d}$.
+Let $u_i = \Ind\bigl[\forall d \in \{1,\dots,D\},\, \hat{c}^{(1)}_{i,d} = \labbg\bigr]$ denote unanimous per-channel noise.
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Rule \texttt{L} (source \texttt{N1}):} Any entity with $u_i = 1$ that was not already Stage-1 fused noise (\texttt{S1})---i.e., absorbed into a cluster or marked \texttt{S3}---is overridden to explicit background \labbg\ (\texttt{N1}).
+  \item \textbf{Rule \texttt{R} (source \texttt{N2}):} Any Stage-1 fused-noise entity (\texttt{S1}) with $u_i = 0$---meaning at least one channel supports it as dense signal---is reclassified from \labbg\ to selective abstention \lababs\ (\texttt{N2}).
+\end{itemize}
+Thus, explicit background claims (\labbg) arise solely from sources $\{\texttt{S1}, \texttt{N1}\}$ (or \texttt{C1} in \distlabel), while abstentions (\lababs) arise from $\{\texttt{S3}, \texttt{N2}\}$ (or \texttt{CX}).
+For strictly background-free benchmarks ($f = 0$), setting \texttt{noise="assign"} and \texttt{background\_rule=None} assigns every remaining unlabelled point to the majority label among its $15$ nearest assigned neighbors in $\bar{U}$.
+
+\subsection{Per-Channel Tuple Fusion (\distlabel)}
+\label{sec:method-dlf}
+
+When $D$ channels carry combinatorial cluster identities (e.g., $K = 500$ classes in \textsc{HIST-3D}), averaging distances across channels can blur per-channel structure.
+\distlabel\ instead executes full Stage~1 + Stage~2 independently on each channel $d$ to obtain per-channel labels $\hat{y}_{i,d}$ and coarse labels $\hat{c}^{(1)}_{i,d}$.
+Every complete non-negative tuple $t \in \mathbb{Z}_{\ge 0}^D$ shared by at least $\mathrm{min\_support} = 5$ entities defines a discovered cluster.
+To represent each channel cluster $c$, \distlabel\ selects up to $3$ medoid-like representatives (the cluster medoid plus farthest-point additions capped at the $90$th intra-cluster distance percentile) and defines the normalized distance $\tilde{d}_{i,d}(c)$ as entity $i$'s mean distance to its $2$ nearest representatives divided by the cluster's $95$th-percentile member value ($\approx 1$ for typical members).
+An entity with a rare or partial tuple (assigned in at least one channel) is matched to the supported tuple minimizing the number of mismatched assigned channels, breaking ties by minimum channel-averaged normalized distance $\bar{\delta}_i(t) = \frac{1}{D}\sum_{d=1}^D \tilde{d}_{i,d}(t_d)$, and accepted iff $\bar{\delta}_i(t) \le \tau_{\mathrm{rej}} = 1.0$.
+Entities rejected by Stage~1 in every channel receive \labbg\ (source \texttt{C1}); all other unassigned entities receive \lababs\ (source \texttt{CX}).
+
+\begin{algorithm}[t]
+\caption{\distfuse\ \texttt{v0.4.1} (\distlag\ and \distlabel) Three-Valued Panel Clustering}
+\label{alg:distfuse}
+\begin{algorithmic}[1]
+\Require Panel $X \in \R^{N \times T \times D}$ ($T \ge 34$); mode $\in \{\text{\distlag}, \text{\distlabel}\}$; weights $w = (1, 2, 1)$; $\tau_{\mathrm{conf}} = 0.8$; $\tau_{\mathrm{rej}} = 1.0$; $\mathrm{min\_support} = 5$.
+\Ensure Three-valued labels $\hat{y} \in \{0,\dots,\hat{K}-1\} \cup \{\labbg, \lababs\}$ and provenance codes $\mathrm{source}_i \in \{\varnothing, \mathrm{S1}, \mathrm{S3}, \mathrm{N1}, \mathrm{N2}, \mathrm{C1}, \mathrm{CX}\}$.
+\For{each channel $d = 1, \dots, D$}
+  \State Compute scale-free views $D^{(d,\mathrm{sp})}, D^{(d,\mathrm{sc})}, D^{(d,\mathrm{ord})}$ (\cref{eq:preprocess,eq:spearman,eq:ordinal}).
+  \State Transform each view to ECDF ranks $U^{(d,v)}$ (\cref{eq:ecdf}; exact \texttt{float64} if $N \le 10^4$, else $4\text{M}$-pair \texttt{float32}).
+  \State Form channel distance $\bar{U}^{(d)} = \frac{1}{4}(U^{(d,\mathrm{sp})} + 2 U^{(d,\mathrm{sc})} + U^{(d,\mathrm{ord})})$.
+\EndFor
+\If{mode is \distlag}
+  \State $\bar{U} \leftarrow \frac{1}{D}\sum_{d=1}^D \bar{U}^{(d)}$ (symmetrized, zero diagonal); run Stage-1 \plscan\ (\texttt{distance}, $m_s=3$) $\to \hat{c}^{(1)}$ (\texttt{S1} for $\hat{c}^{(1)}_i = \labbg$).
+  \For{each coarse group $G_r = \{i : \hat{c}^{(1)}_i = r\}$ with $|G_r| \ge 12$}
+    \State Median-filter ($w{=}7$) and compute lagged Spearman matrix (\texttt{auto} or single-pass cumulative \texttt{auto\_tune}).
+    \State Find \hdbscan\ (\texttt{leaf}) stability plateau; accept split iff $K_r \ge 2$ and $f_{\mathrm{core}} > f_{\mathrm{null}}$ ($B{=}9$ shuffles).
+    \State Propagate non-cores via $k$-NN core voting ($k$ by $20\%$ holdout); vote share $< \tau_{\mathrm{conf}} \Rightarrow \lababs$ (\texttt{S3}).
+  \EndFor
+  \State Set $\minms \leftarrow \max(3, \min(10, \operatorname{round}(\log_2 \max(8, N))))$ if $D \ge 2$ else $3$.
+  \State Run per-channel \plscan\ on each $\bar{U}^{(d)}$ with floor \minms; let $u_i = \Ind[\forall d,\, \hat{c}^{(1)}_{i,d} = \labbg]$.
+  \State Apply \texttt{L}: $(u_i = 1 \wedge \mathrm{source}_i \ne \mathrm{S1}) \Rightarrow \hat{y}_i \leftarrow \labbg$ (\texttt{N1}); apply \texttt{R}: $(\mathrm{source}_i = \mathrm{S1} \wedge u_i = 0) \Rightarrow \hat{y}_i \leftarrow \lababs$ (\texttt{N2}).
+\Else \Comment{\distlabel}
+  \State Run independent Stage-1 \plscan\ + Stage-2 refinement on each channel $d \to (\hat{c}^{(1)}_{:,d}, \hat{y}_{:,d})$.
+  \State Keep complete tuples with count $\ge \mathrm{min\_support}$; repair partial/rare tuples by min mismatches then min $\bar{\delta}_i(t) \le \tau_{\mathrm{rej}}$.
+  \State Label unassigned points with $\forall d,\, \hat{c}^{(1)}_{i,d} = \labbg$ as \labbg\ (\texttt{C1}), and all remaining unassigned points as \lababs\ (\texttt{CX}).
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{\distfuse\ Variants and Configuration Taxonomy}
+\label{sec:variants}
+
+Throughout our experimental evaluation (\cref{sec:results,sec:ablations}), we report results for the frozen default \distlag\ configuration alongside two distinct families of comparators summarized in \cref{tab:variants}: \textbf{(A)}~architectural, domain-weight, and lag-mode \distfuse\ variants, and \textbf{(B)}~controlled \emph{Stage-1 scale-selector ablations} tagged \texttt{[S1: ...]}.
+Crucially, entries tagged \texttt{[S1: PLSCAN-size]}, \texttt{[S1: DISCO]}, \texttt{[S1: DBCV]}, and \texttt{[S1: A5m]} are \textbf{not} separate \distfuse\ architectures: they hold the entire \distfuse\ pipeline strictly identical (Stage~0 ECDF alignment and fusion, Stage~2a lag alignment, Stage~2b \hdbscan\ refinement, and the \texttt{LR} background rule) and replace \emph{only} the Stage-1 scale selector (\plscan\ \texttt{distance} in \cref{fig:pipeline}) on the same fused distance matrix $\bar{U}$ to test whether external density-validation indices (\dbcv, \disco) or internal grid heuristics can match \plscan\ on $\bar{U}$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Taxonomy of \distfuse\ variants and controlled Stage-1 scale-selector ablations evaluated in this paper. Block~(A) lists architectural, view-weight, and lag-mode variants; Block~(B) lists controlled ablations that keep the entire \distlag\ pipeline identical and replace \emph{only} the Stage-1 scale selector of \cref{fig:pipeline} on the same fused matrix $\bar{U}$.}
+  \label{tab:variants}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.05}
+  \setlength{\tabcolsep}{4.2pt}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Variant / Label} & \textbf{Key Configuration Delta} & \textbf{Role and Where Evaluated} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textbf{A. \distfuse\ Architectures \& Domain/Lag Configurations}} \\
+    \midrule
+    \distlag\ (\texttt{default} / \texttt{v0.4.1}) &
+      Stage-0 $1{:}2{:}1$ ECDF alignment; Stage-1 \plscan\ (\texttt{distance}, $m_s{=}3$); 2a \texttt{lag="auto"} $\to$ 2b \hdbscan; \texttt{LR} + \minms. &
+      Primary frozen default (\freezetag). Evaluated across all $12$ studies (sets \texttt{noise="assign"}, \texttt{background\_rule=None} on clean $f{=}0$ benchmarks). \\
+    \addlinespace[1pt]
+    \distlabel\ (late tuple fusion) &
+      Runs Stage~1 + Stage~2 independently per channel; merges labels via tuple consensus ($\tau_{\mathrm{rej}} = 1.0$). &
+      High-precision, low-coverage late-fusion alternative resisting high-$D$ pure-background collapse (\cref{sec:method-dlf}, \cref{tab:synthetic-v04,tab:uea-bg,tab:real-panels,tab:holdout3}, \cref{fig:high-d-collapse,fig:risk-coverage}). \\
+    \addlinespace[1pt]
+    \distlag-Sp (Spearman-only) &
+      Domain-weighted view vector $w = (1, 0, 0)$, dropping scattering and ordinal views. &
+      Pure cross-sectional synchrony specialization for market-removed S\&P~500 equity returns and synchronous BDG2 sites (\cref{tab:real-panels}). \\
+    \addlinespace[1pt]
+    \texttt{DistLagFuseShift1} &
+      Enables lag-tolerant \texttt{SpearmanDistance(\allowbreak lag="auto")} inside \emph{Stage-0/1} \texttt{FusedDistance} as well as Stage~2. &
+      Stress/ablation variant testing whether coarse Stage-1 grouping benefits from shift tolerance under large jitter vs.\ blurring phase-distinct classes (\cref{tab:synthetic-v04}, \cref{fig:stress-scaling}(b)). \\
+    \addlinespace[1pt]
+    \distlag\ (\texttt{auto\_tune}) / (\texttt{no-lag}) &
+      Replaces Stage-2a \texttt{lag="auto"} with single-pass cumulative lag search over scaled $(0,3,10,25)$ or disables lag (\texttt{lag=None}). &
+      Stage-2 lag-alignment ablations isolating shift sensitivity and unshifted-panel safety (\cref{tab:synthetic-v04,tab:uea-clean,tab:ablations}, \cref{fig:stress-scaling}(b)). \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textbf{B. Stage-1 Scale-Selector Ablations (Replacing Only Stage-1 on $\bar{U}$)}} \\
+    \midrule
+    \distlag\ \texttt{[S1: PLSCAN-size]} &
+      Replaces Stage-1 \plscan\ \texttt{persistence\_\allowbreak measure="distance"} ($m_s{=}3$) with \texttt{"size"} ($m_s{=}5$); all other stages identical. &
+      Diagnostic persistence-measure ablation (\cref{sec:results-autocal}, \cref{tab:autocal-selectors,tab:synthetic-v04,tab:uea-clean,tab:ucr,tab:real-panels,tab:holdout3}, \cref{fig:holdout3-synth-cd,fig:holdout3-uea-cd,fig:holdout3-real-ranks}). \\
+    \addlinespace[1pt]
+    \distlag\ \texttt{[S1: DISCO]} &
+      Replaces Stage-1 selector with the density-based validity index \disco\ \citep{beer2026disco} on $\bar{U}$; all other stages identical. &
+      Tests whether external density validation beats \plscan\ on $\bar{U}$ (\cref{sec:results-autocal}, \cref{tab:autocal-selectors,tab:holdout3}, \cref{fig:holdout3-synth-cd,fig:holdout3-uea-cd,fig:holdout3-real-ranks}); leads on $D{=}1$ \texttt{UCR\_HOLDOUT3}. \\
+    \addlinespace[1pt]
+    \distlag\ \texttt{[S1: DBCV]} &
+      Replaces Stage-1 selector with Density-Based Clustering Validation \dbcv\ \citep{moulavi2014dbcv} on $\bar{U}$; all other stages identical. &
+      Classical density-index selector baseline on $\bar{U}$ (\cref{sec:results-autocal}, \cref{tab:autocal-selectors,tab:holdout3}, \cref{fig:holdout3-synth-cd,fig:holdout3-uea-cd,fig:holdout3-real-ranks}). \\
+    \addlinespace[1pt]
+    \distlag\ \texttt{[S1: A5m]} &
+      Replaces Stage-1 selector with an internal grid heuristic selecting the longest adjacent-ARI stability plateau over $(\mathrm{mcs}, m_s)$ gated by upper-triangle permutation-null shuffles on $\bar{U}$; all other stages identical. &
+      Slow permutation-null grid selector benchmarked against single-pass \plscan\ (\cref{sec:results-autocal}, \cref{tab:autocal-selectors,tab:holdout3}, \cref{fig:holdout3-synth-cd}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{High-Dimensional Background Collapse}
+\label{sec:high-d-theory}
+
+A central finding of our study is that multivariate distance fusion suffers a structural breakdown as channel dimensionality $D$ increases: unstructured background entities, which should remain isolated noise, collapse into high-persistence ``pure-background'' clusters.
+We formalize the two dual mechanisms behind this phenomenon and derive the \minms\ mitigation used in \distlag.
+
+\begin{proposition}[$D^{-1/2}$ Variance Contraction and Spurious Background Clustering]
+\label{prop:variance-contraction}
+Let $\bar{U}^{(D)}_{ij} = \frac{1}{D}\sum_{d=1}^{D} U^{(d)}_{ij}$ denote the channel-averaged ECDF fused distance between entities $i$ and $j$.
+Assume that across channels $d = 1, \dots, D$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=1pt]
+  \item For any distinct background pair $(i, j) \in \mathcal{B} \times \mathcal{B}$, $\{U^{(d)}_{ij}\}_{d=1}^D$ are independent with mean $\mu_{\mathrm{bg}}$ and variance $\sigma_{\mathrm{bg}}^2 > 0$;
+  \item For any background--signal pair $(i, j) \in \mathcal{B} \times \mathcal{S}$, $\{U^{(d)}_{ij}\}_{d=1}^D$ are independent with mean $\mu_{\mathrm{bs}} > \mu_{\mathrm{bg}}$ and variance $\sigma_{\mathrm{bs}}^2 > 0$;
+  \item For any co-clustered signal pair $(i, j)$ sharing coherent multivariate structure across channels, $\Var(U^{(d)}_{ij}) = \sigma_{\mathrm{sig}}^2$ and $\mathrm{Cov}(U^{(d)}_{ij}, U^{(d')}_{ij}) = \rho_{\mathrm{sig}}\,\sigma_{\mathrm{sig}}^2$ with $\rho_{\mathrm{sig}} \in (0, 1]$ for $d \ne d'$.
+\end{enumerate}
+Then:
+\begin{equation}
+\label{eq:var-contraction}
+\mathrm{Std}\bigl(\bar{U}^{(D)}_{\mathrm{bg}\text{-}\mathrm{bg}}\bigr) = \frac{\sigma_{\mathrm{bg}}}{\sqrt{D}},
+\qquad
+\mathrm{Std}\bigl(\bar{U}^{(D)}_{\mathrm{bg}\text{-}\mathrm{sig}}\bigr) = \frac{\sigma_{\mathrm{bs}}}{\sqrt{D}},
+\qquad
+\mathrm{Std}\bigl(\bar{U}^{(D)}_{\mathrm{sig}\text{-}\mathrm{sig}}\bigr) = \sigma_{\mathrm{sig}} \sqrt{\rho_{\mathrm{sig}} + \frac{1 - \rho_{\mathrm{sig}}}{D}}.
+\end{equation}
+Consequently, the standardized gap between background--signal and background--background distances diverges as
+\begin{equation}
+\label{eq:bg-gap}
+\frac{\E[\bar{U}^{(D)}_{\mathrm{bg}\text{-}\mathrm{sig}}] - \E[\bar{U}^{(D)}_{\mathrm{bg}\text{-}\mathrm{bg}}]}{\sqrt{\Var(\bar{U}^{(D)}_{\mathrm{bg}\text{-}\mathrm{bg}}) + \Var(\bar{U}^{(D)}_{\mathrm{bg}\text{-}\mathrm{sig}})}}
+\;=\;
+\frac{\mu_{\mathrm{bs}} - \mu_{\mathrm{bg}}}{\sqrt{\sigma_{\mathrm{bg}}^2 + \sigma_{\mathrm{bs}}^2}}\,\sqrt{D}
+\;=\; \Theta(\sqrt{D}).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For independent channel terms, $\Var\bigl(\frac{1}{D}\sum_{d=1}^D U^{(d)}_{ij}\bigr) = \frac{1}{D^2} \sum_{d=1}^D \Var(U^{(d)}_{ij}) = \sigma^2 / D$, giving the first two identities in \cref{eq:var-contraction}.
+For co-clustered signal pairs with equicorrelated channels, $\Var\bigl(\frac{1}{D}\sum_{d=1}^D U^{(d)}_{ij}\bigr) = \frac{1}{D^2}\bigl[D\sigma_{\mathrm{sig}}^2 + D(D-1)\rho_{\mathrm{sig}}\sigma_{\mathrm{sig}}^2\bigr] = \sigma_{\mathrm{sig}}^2\bigl(\rho_{\mathrm{sig}} + (1-\rho_{\mathrm{sig}})/D\bigr)$.
+Taking expectations $\E[\bar{U}^{(D)}_{\mathrm{bg}\text{-}\mathrm{sig}}] - \E[\bar{U}^{(D)}_{\mathrm{bg}\text{-}\mathrm{bg}}] = \mu_{\mathrm{bs}} - \mu_{\mathrm{bg}}$ and dividing by $\sqrt{(\sigma_{\mathrm{bg}}^2 + \sigma_{\mathrm{bs}}^2)/D}$ yields \cref{eq:bg-gap}.
+\end{proof}
+
+\begin{remark}[Stylized Pairwise Scope]
+\label{rem:variance-contraction-scope}
+\Cref{prop:variance-contraction} models pairwise channel averaging as a stylized concentration mechanism rather than a full finite-$N$ high-probability theorem on mutual-reachability minimum spanning trees.
+In practice, ECDF-transformed distances $U^{(d)}_{ij}$ and $U^{(d)}_{ik}$ sharing an entity $i$ exhibit U-statistic pairwise dependence across a common vertex, and finite-$N$ $m_s$-nearest-neighbor order statistics additionally carry $\log N$ extreme-value terms.
+Nonetheless, \cref{eq:var-contraction,eq:bg-gap} accurately predict the qualitative $D^{-1/2}$ collapse regime, whose finite-$N$ MST impact is verified empirically in \cref{fig:high-d-collapse} and the locked \holdout\ audit (\cref{tab:holdout3}).
+\end{remark}
+
+\Cref{prop:variance-contraction} explains why density-based clusterers fail on high-dimensional background even when signal clusters are perfectly separated.
+Whenever background entities are marginally closer to one another in rank space than to structured signal classes ($\mu_{\mathrm{bg}} < \mu_{\mathrm{bs}}$---which holds routinely because structured signals occupy extreme scattering/ordinal regions, e.g., empirical $\mu_{\mathrm{bg}} \approx 0.445$ vs.\ $\mu_{\mathrm{bs}} \approx 0.579$ on synthetic panels), $D^{-1/2}$ concentration collapses all pairwise background distances tightly around $\mu_{\mathrm{bg}}$ while keeping background--signal bridges concentrated around $\mu_{\mathrm{bs}}$.
+In the mutual-reachability graph for any fixed neighborhood size $m_s$, background points connect internally near $\mu_{\mathrm{bg}}$ and remain separated from signal clusters by a widening gap $\mu_{\mathrm{bs}} - \mu_{\mathrm{bg}}$ relative to their vanishing dispersion $\Theta(D^{-1/2})$, producing a long-lived, high-persistence branch in the single-linkage hierarchy that \hdbscan\ or \plscan\ extracts as a spurious pure-background cluster.
+
+Can per-channel voting rescue this collapse? The dual proposition shows why naive per-channel unanimity also fails as $D$ grows.
+
+\begin{proposition}[Exponential Decay of Per-Channel Unanimity and Tuple Support]
+\label{prop:unanimity-decay}
+Suppose channel-level Stage-1 runs are independent across channels $d = 1,\dots,D$.
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=1pt]
+  \item If a background entity $i \in \mathcal{B}$ is classified as Stage-1 noise in channel $d$ with probability $p_d \in (0, 1)$, then the probability that unanimous per-channel noise detection (rule \texttt{L} in \distlag\ or source \texttt{C1} in \distlabel) rejects $i$ is
+  \begin{equation}
+  \label{eq:pd-decay}
+  \Prob(u_i = 1) \;=\; \prod_{d=1}^{D} p_d,
+  \end{equation}
+  which decays exponentially as $p^D$ when $p_d \equiv p < 1$.
+  \item Symmetrically, in \distlabel, if a signal entity $i \in \mathcal{S}$ receives its true non-negative cluster label in channel $d$ with probability $q_d \in (0, 1)$, then the probability that $i$ forms an intact supported tuple prior to repair is $\prod_{d=1}^{D} q_d$ ($= q^D$ for $q_d \equiv q$), decaying exponentially whenever individual channels are noisy or heterogeneous.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+By independence across channels, the unanimous noise event $\{u_i = 1\} = \bigcap_{d=1}^D \{\hat{c}^{(1)}_{i,d} = \labbg\}$ has probability $\prod_{d=1}^D \Prob(\hat{c}^{(1)}_{i,d} = \labbg) = \prod_{d=1}^D p_d$.
+The identical product law holds for the intact signal-tuple event $\bigcap_{d=1}^D \{\hat{y}_{i,d} = y_{i,d}\}$.
+\end{proof}
+
+When background instead consists of a \emph{coherent} multi-channel \ood\ population (rather than independent unstructured noise), per-channel noise events are positively correlated with $p_d \approx 0$ in every channel because the foreign cohort forms a dense cluster within each view.
+This immediately predicts the coherent-\ood\ boundary observed empirically on UEA \ood\ and BDG2+S\&P~500 (\cref{tab:uea-bg,tab:real-panels}), where no unsupervised per-channel density rule can distinguish a coherent foreign class from an additional signal cluster.
+
+\paragraph{Deriving the logarithmic \minms\ mitigation.}
+\Cref{prop:unanimity-decay} reveals a sharp design requirement: to keep $\prod_{d=1}^D p_d$ large enough for rule \texttt{L} to break spurious background clusters at moderate-to-high $D$, the per-channel false-absorption rate $1 - p_d$ must be driven close to zero.
+With \plscan's default $m_s = 3$, any accidental local triad of nearby background series in a single channel suffices to lower their core distance and pull a background entity out of noise ($p_d \approx 0.825$, so $p_d^8 \approx 0.21$ and $p_d^{16} \approx 0.04$).
+Increasing the per-channel neighborhood size $m_s$ raises the local density threshold required for a background point to join a cluster, since the $m_s$-th nearest-neighbor distance of an unstructured point increases strictly with $m_s$ while dense signal clusters of size $n_k \gg m_s$ retain small core distances.
+To balance background stringency against small-cluster recall as $N$ varies, \distlag\ enforces the logarithmic neighborhood floor for per-channel \plscan\ whenever $D \ge 2$ (\texttt{models.py:193}):
+\begin{equation}
+\label{eq:minms}
+\minms(N, D) \;=\;
+\begin{cases}
+  \text{unconstrained } (m_s = 3), & D = 1, \\
+  \max\!\Bigl(3,\; \min\!\bigl(10,\; \operatorname{round}(\log_2 \max(8, N))\bigr)\Bigr), & D \ge 2.
+\end{cases}
+\end{equation}
+Setting the cap at $10$ ensures that legitimate signal clusters of moderate size remain well above the neighborhood floor while elevating $m_s$ from $3$ to $10$ on panels with $N \ge 725$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig2_high_d_collapse.pdf}
+  \caption{Empirical verification of high-dimensional background collapse and its mitigation (\texttt{high\_d\_background\_collapse\_real}). \textbf{(a)}~Tracking the two theoretical mechanisms across channel counts $D \in \{1,2,4,8,16,32\}$ on synthetic panels ($N=960$, $5$ dev seeds): fused distance dispersion $\sigma(D_{\mathrm{fused}})/\sigma_1$ (blue) contracts alongside $1/\sqrt{D}$ toward the signal-correlation floor ($0.680$), while unscaled unanimous background recall (red) drops along $\prod_c p_c$ from $0.825$ ($D=1$) to $0.000$ ($D=32$); raising the per-channel neighborhood floor with logarithmic \minms\ (green) rescues recall across $D \in [2, 32]$. \textbf{(b)}~Translating this rescue into synthetic \bgfone\ (higher is better): adaptive \minms\ (blue) stays far above the unscaled (red) and no-BG (gray) ablations at moderate-to-high $D$. \textbf{(c)}~Mean pure-background cluster collapse rate ($\downarrow$ lower is better) across $8$ real multivariate panels ($7$ Public UEA datasets with $D \in [2,64]$ plus \texttt{BDG2\_2m}), split by unstructured \iaaft\ surrogates (blue) versus coherent external-donor \ood\ (red): on unstructured \iaaft, \snf\ suffers heavy collapse ($0.24$ mean, $0.26$ median) while \distlag\ (\texttt{LR}) suppresses it by over $3\times$ ($0.08$ mean, $0.001$ median, strictly $0.00$ on $4/8$ panels) and \distlabel\ eliminates it completely ($0.00$ on $8/8$ panels); on coherent external-donor \ood, all density and graph methods group the coherent donor block into pure-background clusters ($0.78$--$0.97$ mean; \distlabel\ drops to $0.48$ only by abstaining heavily).}
+  \label{fig:high-d-collapse}
+\end{figure}
+
+\paragraph{Empirical confirmation and honest boundary.}
+\Cref{fig:high-d-collapse} validates both propositions quantitatively on $504$ completed runs spanning synthetic scaling ($D \in \{1,2,4,8,16,32\}$, $N=960$, $T=500$, $5$ dev seeds) and $8$ real multivariate panels ($7$ Public UEA datasets with $D \in [2, 64]$ plus \texttt{BDG2\_2m} with S\&P~500 contamination):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Exact tracking of $D^{-1/2}$ and $p^D$ on synthetic panels:} As $D$ grows from $1$ to $32$, empirical $\sigma(D_{\mathrm{fused}})/\sigma(D_1)$ contracts from $1.000$ to $0.680$ (approaching the $\sqrt{\rho_{\mathrm{sig}}}$ floor of \cref{prop:variance-contraction}), Stage-1 background absorption jumps from $0.175$ ($D=1$) to $0.844$ ($D=8$), $0.969$ ($D=16$), and $1.000$ ($D=32$), and unscaled unanimous \texttt{L}-recall tracks $\prod_c p_c$ almost identically: $0.825 \to 0.625$ ($D=2$, pred.\ $0.634$) $\to 0.456$ ($D=4$, pred.\ $0.437$) $\to 0.175$ ($D=8$, pred.\ $0.152$) $\to 0.013$ ($D=16$, pred.\ $0.022$) $\to 0.000$ ($D=32$, pred.\ $0.0004$).
+  \item \textbf{Substantial rescue by \minms:} Applying \cref{eq:minms} boosts unanimous recall at $D=8$ from $0.175$ to $0.650$ (cutting pure-background cluster absorption from $0.713$ to $0.288$, lifting \bgfone\ from $0.298$ to $0.788$ and \arial\ from $0.822$ to $0.967$) and at $D=16$ from $0.013$ to $0.413$ (cutting pure-BG absorption from $0.956$ to $0.544$ and raising \bgfone\ from $0.025$ to $0.584$).
+  The locked \holdout\ paired audit (\cref{tab:holdout3}) confirms this gain out-of-sample with $74/1/0$ wins/ties/losses across $D \ge 2$ ($p = 7.7 \times 10^{-14}$) and $20/0/0$ across $D \ge 8$ ($p = 8.8 \times 10^{-5}$).
+  \item \textbf{Precision--coverage trade-off of \distlabel\ and coherent-\ood\ limit:} On synthetic panels, \distlabel\ maintains $0.000$ pure-background cluster absorption for all $D \ge 2$ ($\arial = 0.996$ at $D=8$, $0.850$ at $D=32$).
+  On real multivariate panels, however, \cref{prop:unanimity-decay}(2) dominates: because real channels vary unevenly in discriminative power, \distlabel\ drops to median $\cov = 0.309$ and abstention share $0.502$ ($\arial = 0.042$), despite near-zero leakage ($0.010$).
+  Finally, splitting the $8$ real multivariate panels by background mechanism (\cref{fig:high-d-collapse}(c)) separates unstructured noise from coherent foreign donors cleanly. On unstructured \iaaft\ surrogates, \snf+\plscan\ still suffers substantial pure-background cluster collapse ($0.242$ mean, $0.262$ median), whereas \distlag\ (\texttt{LR}) cuts mean collapse by more than $3\times$ to $0.076$ (median $0.001$, strictly $0.000$ on $4/8$ panels, at median signal coverage $0.741$ vs.\ $0.480$ for \catchtt+\plscan\ at $0.008$ mean), Scattering+\plscan\ averages $0.089$ (median $0.037$), and \distlabel\ reaches $0.000$ across all $8/8$ panels. On \emph{coherent} external-donor \ood\ (e.g., S\&P~500 stocks inside \texttt{BDG2\_2m} or \texttt{FaceDetection} inside \texttt{MotorImagery}), by contrast, \emph{all} unsupervised density and graph methods---\snf+\plscan\ ($0.971$ mean, $1.000$ median), \distlag\ (\texttt{LR}) ($0.894$ mean, $0.946$ median), \catchtt+\plscan\ ($0.786$ mean, $0.825$ median), and Scattering+\plscan\ ($0.780$ mean, $0.864$ median)---group the coherent donor block into pure-background clusters (with \distlabel\ dropping to $0.476$ mean / $0.442$ median only by abstaining heavily), because a coherent foreign class is genuinely dense in every channel and therefore indistinguishable from an additional signal cluster without external supervision.
+\end{itemize}

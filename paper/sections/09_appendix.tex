@@ -1,0 +1,329 @@
+\section{Complete Dataset Splits and Donor Isolation Inventory}\label{sec:appendix}
+
+To enforce strict anti-leakage (\cref{sec:protocol}), all benchmark archives and background donor pools are partitioned into nine mutually disjoint sets prior to Phase~1: \path{UEA_PUBLIC} ($18$), \path{UEA_HOLDOUT3} ($6$), \path{DONORS_UEA_HOLDOUT3} ($5$), \path{UCR_PUBLIC} ($34$), \path{UCR_HOLDOUT3} ($6$), \path{DONORS_UCR_PUBLIC} ($12$), \path{SINGLETON_EXTRA_PUBLIC} ($12$), \path{DONORS_UCR_HOLDOUT3} ($12$), and \path{SINGLETON_EXTRA_HOLDOUT3} ($8$). Programmatic auditing verifies \textbf{zero} dataset-name overlaps and \textbf{zero} experimental-twin leaks across splits (all sibling families such as \path{Cricket*}, \path{UWaveGestureLibrary*}, \path{GunPoint*}, \path{NonInvasiveFetalECGThorax1/2}, \path{EOGHorizontal/VerticalSignal}, \path{SelfRegulationSCP1/2}, \path{FiftyWords/WordSynonyms}, \path{FaceAll/FacesUCR}, \path{EthanolConcentration/Level}, \path{Phalanx*}, \path{Pig*}, \path{SonyAIBORobotSurface1/2}, \path{Freezer*}, and \path{Worms*} are isolated within a single split or excluded).
+
+Six of the $30$ canonical UEA datasets \citep{bagnall2018uea} fail protocol eligibility thresholds ($N \ge 40$, $T \ge 34$ required by \path{OrdinalDistance(lags=(1,4,16))}, and dense $O(N^2)$ RAM limits) and are excluded before evaluation: \path{AtrialFibrillation} ($N=30$), \path{StandWalkJump} ($N=27$), \path{PenDigits} ($T=8$), \path{RacketSports} ($T=30$), \path{JapaneseVowels} ($T_{\max}=29$), and \path{InsectWingbeat} ($N=50{,}000$, $D=200$). For synthetic suites, development seeds (\path{SYNTH_DEV_SEEDS} $= 202611001\text{--}202611005$), injection seeds ($[101, 202, 303]$), and scale seed ($404$) are strictly disjoint from \holdout\ seeds (\path{SYNTH_HOLDOUT3_SEEDS} $= 202699001\text{--}202699005$, injection $[901, 902, 903]$, scale $904$). \Cref{tab:app-uea-splits,tab:app-ucr-splits} list exact loaded panel shapes from \path{aeon==1.6.0} matching \path{paper/data/master_results.json}.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete multivariate UEA inventory (\texttt{UEA\_PUBLIC}, \texttt{UEA\_HOLDOUT3}) and external \holdout\ donor pool (\texttt{DONORS\_UEA\_HOLDOUT3}, sourced from \texttt{tsc\_zenodo} outside UEA-30/UCR-128). Dimensions $(N, T, D, K)$ reflect exact loaded shapes under \texttt{aeon==1.6.0} (\texttt{train + test} combined).}
+\label{tab:app-uea-splits}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}rllrrrrll@{}}
+\toprule
+\textbf{\#} & \textbf{Dataset} & \textbf{Tier / Split} & \textbf{$N$} & \textbf{$T$} & \textbf{$D$} & \textbf{$K$} & \textbf{Domain} & \textbf{Assigned \ood\ Donor} \\
+\midrule
+1  & \texttt{BasicMotions}              & Public (Core) & 80    & 100   & 6     & 4  & HAR     & \texttt{SelfRegulationSCP1} \\
+2  & \texttt{Libras}                    & Public (Core) & 360   & 45    & 2     & 15 & HAR     & \texttt{EthanolConcentration} \\
+3  & \texttt{Handwriting}               & Public (Core) & 1,000 & 152   & 3     & 26 & HAR     & \texttt{EthanolConcentration} \\
+4  & \texttt{UWaveGestureLibrary}       & Public (Core) & 440   & 315   & 3     & 8  & HAR     & \texttt{SelfRegulationSCP1} \\
+5  & \texttt{EthanolConcentration}      & Public (Core) & 524   & 1,751 & 3     & 4  & SPECTRO & \texttt{Handwriting} \\
+6  & \texttt{Cricket}                   & Public (Core) & 180   & 1,197 & 6     & 12 & HAR     & \texttt{SelfRegulationSCP1} \\
+7  & \texttt{SelfRegulationSCP1}        & Public (Core) & 561   & 896   & 6     & 2  & EEG     & \texttt{Cricket} \\
+8  & \texttt{SelfRegulationSCP2}        & Public (Core) & 380   & 1,152 & 7     & 2  & EEG     & \texttt{ArticularyWordRecognition} \\
+9  & \texttt{ArticularyWordRecognition} & Public (Core) & 575   & 144   & 9     & 25 & MOTION  & \texttt{PhonemeSpectra} \\
+10 & \texttt{PhonemeSpectra}            & Public (Core) & 6,668 & 217   & 11    & 39 & AUDIO   & \texttt{NATOPS} \\
+11 & \texttt{NATOPS}                    & Public (Core) & 360   & 51    & 24    & 6  & HAR     & \texttt{MotorImagery} \\
+12 & \texttt{MotorImagery}              & Public (Core) & 378   & 3,000 & 64    & 2  & EEG     & \texttt{FaceDetection} \\
+13 & \texttt{CharacterTrajectories}     & Public (Core, eq) & 2,858 & 119 & 3  & 20 & MOTION  & \texttt{SelfRegulationSCP1} \\
+14 & \texttt{SpokenArabicDigits}        & Public (Core, eq) & 8,798 & 65  & 13 & 10 & SPEECH  & \texttt{NATOPS} \\
+15 & \texttt{FaceDetection}             & Public (Extreme) & 9,414 & 62  & 144 & 2  & EEG     & \texttt{PEMS-SF} \\
+16 & \texttt{PEMS-SF}                   & Public (Extreme) & 440  & 144 & 963 & 7  & OTHER   & \texttt{DuckDuckGeese} \\
+17 & \texttt{DuckDuckGeese}             & Public (Extreme) & 100  & 270 & 1,345 & 5 & AUDIO  & \texttt{PEMS-SF} \\
+18 & \texttt{EigenWorms}                & Public (Extreme) & 259  & 17,984 & 6 & 5  & MOTION  & \texttt{SelfRegulationSCP1} \\
+\midrule
+1  & \texttt{Epilepsy}                  & \holdout\     & 275   & 206   & 3     & 4  & HAR     & \texttt{Blink} ($D=4$, EEG) \\
+2  & \texttt{ERing}                     & \holdout\     & 300   & 65    & 4     & 6  & HAR     & \texttt{Blink} ($D=4$, EEG) \\
+3  & \texttt{LSST}                      & \holdout\     & 4,925 & 36    & 6     & 14 & OTHER   & \texttt{MotionSenseHAR} ($D=12$, HAR) \\
+4  & \texttt{HandMovementDirection}     & \holdout\     & 234   & 400   & 10    & 4  & EEG     & \texttt{MotionSenseHAR} ($D=12$, HAR) \\
+5  & \texttt{FingerMovements}           & \holdout\     & 416   & 50    & 28    & 2  & EEG     & \texttt{MindReading} ($D=204$, MEG) \\
+6  & \texttt{Heartbeat}                 & \holdout\     & 409   & 405   & 61    & 2  & AUDIO   & \texttt{MindReading} ($D=204$, MEG) \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\linewidth}\scriptsize
+\textbf{\texttt{DONORS\_UEA\_HOLDOUT3} (5 external \texttt{tsc\_zenodo} archives, 18 Tier-1 singleton classes):} \texttt{Blink} ($950{\times}510{\times}4, K{=}2$, EEG), \texttt{MotionSenseHAR} ($1{,}231{\times}1{,}000{\times}12, K{=}6$, HAR), \texttt{MindReading} ($1{,}380{\times}200{\times}204, K{=}5$, MEG), \texttt{CounterMovementJump} ($598{\times}3{,}000{\times}3, K{=}3$, HAR), and \texttt{EyesOpenShut} ($98{\times}128{\times}14, K{=}2$, EEG).
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete univariate UCR inventory (\texttt{UCR\_PUBLIC}: 34 datasets; \texttt{UCR\_HOLDOUT3}: 6 datasets; $D=1$) and disjoint UCR donor pools (zero overlaps, zero sibling twins).}
+\label{tab:app-ucr-splits}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}rlrrrl@{\hspace{1.1em}}rlrrrl@{}}
+\toprule
+\textbf{\#} & \textbf{Public UCR (1--17)} & \textbf{$N$} & \textbf{$T$} & \textbf{$K$} & \textbf{Type} &
+\textbf{\#} & \textbf{Public UCR (18--34)} & \textbf{$N$} & \textbf{$T$} & \textbf{$K$} & \textbf{Type} \\
+\midrule
+1  & \texttt{ACSF1}                     & 200    & 1,460 & 10 & DEVICE & 18 & \texttt{Phoneme}            & 2,110 & 1,024 & 39 & AUDIO \\
+2  & \texttt{OSULeaf}                   & 442    & 427   & 6  & IMAGE  & 19 & \texttt{Adiac}              & 781   & 176   & 37 & IMAGE \\
+3  & \texttt{ArrowHead}                 & 211    & 251   & 3  & IMAGE  & 20 & \texttt{SwedishLeaf}        & 1,125 & 128   & 15 & IMAGE \\
+4  & \texttt{GunPoint}                  & 200    & 150   & 2  & HAR    & 21 & \texttt{FaceAll}            & 2,250 & 131   & 14 & IMAGE \\
+5  & \texttt{SyntheticControl}          & 600    & 60    & 6  & SIMUL. & 22 & \texttt{CricketX}           & 780   & 300   & 12 & HAR \\
+6  & \texttt{ElectricDevices}           & 16,637 & 96    & 7  & DEVICE & 23 & \texttt{EOGHorizontalSignal}& 724   & 1,250 & 12 & EOG \\
+7  & \texttt{PowerCons}                 & 360    & 144   & 2  & DEVICE & 24 & \texttt{InsectWingbeatSound}& 2,200 & 256   & 11 & AUDIO \\
+8  & \texttt{LargeKitchenAppliances}    & 750    & 720   & 3  & DEVICE & 25 & \texttt{Mallat}             & 2,400 & 1,024 & 8  & SIMUL. \\
+9  & \texttt{SmallKitchenAppliances}    & 750    & 720   & 3  & DEVICE & 26 & \texttt{UWaveGestureLibraryX}& 4,478& 315   & 8  & HAR \\
+10 & \texttt{RefrigerationDevices}      & 750    & 720   & 3  & DEVICE & 27 & \texttt{Plane}              & 210   & 144   & 7  & SENSOR \\
+11 & \texttt{ScreenType}                & 750    & 720   & 3  & DEVICE & 28 & \texttt{SemgHandMovementCh2}& 900   & 1,500 & 6  & SPECTRO \\
+12 & \texttt{TwoPatterns}               & 5,000  & 128   & 4  & SIMUL. & 29 & \texttt{Beef}               & 60    & 470   & 5  & SPECTRO \\
+13 & \texttt{CBF}                       & 930    & 128   & 3  & SIMUL. & 30 & \texttt{Trace}              & 200   & 275   & 4  & SENSOR \\
+14 & \texttt{ECG5000}                   & 5,000  & 140   & 5  & ECG    & 31 & \texttt{BME}                & 180   & 128   & 3  & SIMUL. \\
+15 & \texttt{ShapesAll}                 & 1,200  & 512   & 60 & IMAGE  & 32 & \texttt{StarLightCurves}    & 9,236 & 1,024 & 3  & SENSOR \\
+16 & \texttt{FiftyWords}                & 905    & 270   & 50 & IMAGE  & 33 & \texttt{Strawberry}         & 983   & 235   & 2  & SPECTRO \\
+17 & \texttt{NonInvasiveFetalECGThorax1}& 3,765  & 750   & 42 & ECG    & 34 & \texttt{Wafer}              & 7,164 & 152   & 2  & SENSOR \\
+\midrule
+\textbf{\#} & \textbf{\texttt{UCR\_HOLDOUT3} (1--3)} & \textbf{$N$} & \textbf{$T$} & \textbf{$K$} & \textbf{Type} &
+\textbf{\#} & \textbf{\texttt{UCR\_HOLDOUT3} (4--6)} & \textbf{$N$} & \textbf{$T$} & \textbf{$K$} & \textbf{Type} \\
+\midrule
+1 & \texttt{MedicalImages}         & 1,141 & 99  & 10 & IMAGE  & 4 & \texttt{Fish}        & 350 & 463   & 7 & IMAGE \\
+2 & \texttt{ChlorineConcentration} & 4,307 & 166 & 3  & SIMUL. & 5 & \texttt{Earthquakes} & 461 & 512   & 2 & SENSOR \\
+3 & \texttt{Ham}                   & 214   & 431 & 2  & SPECTRO& 6 & \texttt{Haptics}     & 463 & 1,092 & 5 & MOTION \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\linewidth}\scriptsize
+\textbf{Disjoint UCR Donor Pools (classes in parentheses):}
+\emph{\texttt{DONORS\_UCR\_PUBLIC} (12 sets, $K{=}44$):} \texttt{CinCECGTorso}(4), \texttt{FordA}(2), \texttt{FordB}(2), \texttt{HandOutlines}(2), \texttt{InlineSkate}(7), \texttt{Lightning2}(2), \texttt{Lightning7}(7), \texttt{MoteStrain}(2), \texttt{OliveOil}(4), \texttt{Rock}(4), \texttt{Symbols}(6), \texttt{Yoga}(2).
+\emph{\texttt{SINGLETON\_EXTRA\_PUBLIC} (+12 sets, $+117 \to 161$ classes):} \texttt{PigAirwayPressure}(52), \texttt{Crop}(24), \texttt{Proximal/Distal/MiddlePhalanxTW}(6 each), \texttt{MixedShapesSmallTrain}(5), \texttt{Worms}(5), \texttt{FaceFour}(4), \texttt{InsectEPGRegularTrain}(3), \texttt{FreezerRegularTrain}(2), \texttt{PhalangesOutlinesCorrect}(2), \texttt{SonyAIBORobotSurface1}(2).
+\emph{\texttt{DONORS\_UCR\_HOLDOUT3} (12 sets, $K{=}29$):} \texttt{BeetleFly}(2), \texttt{BirdChicken}(2), \texttt{Car}(4), \texttt{Coffee}(2), \texttt{DiatomSizeReduction}(4), \texttt{ECG200}(2), \texttt{ECGFiveDays}(2), \texttt{Herring}(2), \texttt{Meat}(3), \texttt{ShapeletSim}(2), \texttt{ToeSegmentation1}(2), \texttt{TwoLeadECG}(2).
+\emph{\texttt{SINGLETON\_EXTRA\_HOLDOUT3} (+8 sets, $+18 \to 47$ classes; combined with Tier-1 UEA donors yields $65$ \holdout\ UEA singleton classes):} \texttt{UMD}(3), \texttt{SmoothSubspace}(3), \texttt{Computers}(2), \texttt{HouseTwenty}(2), \texttt{Wine}(2), \texttt{ToeSegmentation2}(2), \texttt{Chinatown}(2), \texttt{ItalyPowerDemand}(2).
+\end{minipage}
+\end{table}
+
+\clearpage
+% ============================================================================
+\section{Implementation, Hyperparameter, and Hardware Details}\label{app:impl}
+
+\Cref{tab:app-hparams} documents the exact frozen hyperparameters of \distfuse\ \texttt{0.4.1} (\freezetag, commit \texttt{c384a42}) and every comparative baseline wrapper in \texttt{benchmarks/common/}.
+
+\begin{table}[htbp]
+\centering
+\caption{Frozen hyperparameters of \distfuse\ \texttt{0.4.1} (\freezetag) and all benchmark baselines.}
+\label{tab:app-hparams}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Component / Method} & \textbf{Frozen Configuration (\texttt{v0.4.1-paper-freeze}, \texttt{PROTOCOL.md 1.0-freeze})} \\
+\midrule
+\distfuse\ Stage-1 views &
+  \texttt{SpearmanDistance(lag=None, denoise\_window=1, preprocess="log")};
+  \texttt{ScatteringDistance(preprocess="log", J=min(7, floor(log2 T)-1), Q=4)} via \texttt{kymatio};
+  \texttt{OrdinalDistance(lags=(1,4,16), order=3, flat\_bin=False)} \citep{bandt2002permutation,mallat2012group}.
+  ECDF fusion weights \texttt{sp:sc:ord = 1:2:1}; exact ECDF for $N \le 10{,}000$, 4M-pair sampled approximate ECDF (piecewise-linear interpolation) for $N > 10{,}000$ (\texttt{exact\_max\_n=10000}). \\
+\addlinespace[2pt]
+\distfuse\ Stage-1 calibration &
+  \texttt{min\_cluster\_size="auto"}, \texttt{min\_samples="auto"}, \texttt{persistence\_measure="distance"} via \texttt{fast-plscan} (\texttt{min\_samples=3} on fused matrix; conservative fixed default fallback thresholds if $k < 2$ clusters or zero persistence $\max_p \le 0$, \texttt{\_stage1\_auto.py:266}).
+  Background rule \texttt{background\_rule="LR"} runs independent per-channel \plscan\ with density floor $\minms = \max(3, \min(10, \operatorname{round}(\log_2\max(8, N))))$ when $D \ge 2$ (\texttt{models.py:193}; inactive at $D=1$). Clean benchmarks set \texttt{noise="assign"}, \texttt{background\_rule=None}. \\
+\addlinespace[2pt]
+\distfuse\ Stage-2 refinement &
+  Median-filtered (\texttt{denoise\_window=7}) lag-tolerant Spearman (\texttt{lag="auto"}, $\pm\max(1,\operatorname{round}(10T/500))$, or \texttt{"auto\_tune"} over scaled base grid $(0, 3, 10, 25)$); \hdbscan\ plateau grid with permutation-null gate ($B=9$ for coarse group size $n_r \le 3{,}000$, $B=5$ otherwise); $k$-NN core voting with $k \in \{5, 10, 15, 25, 40\}$ selected via $20\%$ core holdout (\texttt{K\_NEIGHBOURS=15} fallback when $<25$ cores, \texttt{\_stage2.py:226}), \texttt{conf=0.8}, and \texttt{stage2\_max\_group=8000}. Unassigned items become \lababs. \\
+\addlinespace[2pt]
+\kmeans\ (\texttt{z-norm}), \kmedoids\ (DTW/MSM) &
+  Per-channel z-normalized Euclidean \texttt{KMeans(n\_init=10)} \citep{pedregosa2011scikit}; exact FastPAM1 \kmedoids\ \citep{schubert2021fastpam} on \texttt{aeon} DTW / MSM \citep{stefan2013msm} matrices. \texttt{unknown\_k} selects $k \in [2, \min(30, \max(2, \lfloor N/5\rfloor))]$ via internal silhouette \citep{rousseeuw1987silhouettes} (smaller-$k$ tie-break). \\
+\addlinespace[2pt]
+\kshape\ \& \kasba\ &
+  \texttt{tslearn.clustering.KShape} \citep{paparrizos2015kshape,tavenard2020tslearn} and \texttt{aeon.clustering.KASBA} \citep{holder2026kasba,middlehurst2024aeon}. \texttt{unknown\_k} searches the fixed 8-point logarithmic grid $k \in \{2, 3, 5, 8, 12, 18, 25, 30\} \cap [2, \lfloor N/5\rfloor]$ by silhouette; evaluated on canonical seed (\texttt{101} Public, \texttt{901} \holdout) in multi-seed background sweeps (\texttt{PROTOCOL.md} \S~7.2). \texttt{oracle\_k} receives $k = K_{\text{true}}$ and is always tabulated separately. \\
+\addlinespace[2pt]
+\catchtt\ + \hdbscan/\plscan\ &
+  $22D$ standardized \texttt{pycatch22} features \citep{lubba2019catch22}; Euclidean \hdbscan\ (\texttt{mcs=clip(N//20,5,15)}, \texttt{ms=clip(round(log2 max(8,N)),3,10)}) or \plscan\ (\texttt{distance}, \texttt{ms=3}). \\
+\addlinespace[2pt]
+\textsc{Scattering}+\plscan, \snf, \knnleiden\ &
+  Channel-averaged \texttt{ScatteringDistance} + \plscan; \snf\ \citep{wang2014snf} over per-channel \distfuse\ views ($k=\mathrm{clip}(N//10, 5, 20)$, $t=20$, $\mu=0.5$) + \plscan; mutual $k$NN Gaussian graph ($k=\mathrm{clip}(\operatorname{round}(\log_2\max(8,N))+2, 5, 20)$) on the \distfuse\ fused matrix + \texttt{igraph} Leiden modularity \citep{traag2019leiden} (\texttt{min\_comm\_size=clip(N//30, 3, 10)}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Software stack and reference workstation.}
+All benchmarks execute in a locked Python \texttt{3.13.3} virtual environment on Linux \path{6.14.0-37-generic} (\path{x86_64}) recorded verbatim in \path{benchmarks/env_versions.txt}: \path{distfuse==0.4.1}, \path{scikit-learn==1.8.0} \citep{pedregosa2011scikit}, \path{aeon==1.6.0} \citep{middlehurst2024aeon}, \path{tslearn==0.10.0} \citep{tavenard2020tslearn}, \path{fast-plscan==0.2.1} \citep{bot2025plscan}, \path{hdbscan==0.8.43} \citep{mcinnes2017hdbscan}, \path{kymatio==0.3.0} \citep{andreux2020kymatio}, \path{pycatch22==1.0.2} \citep{lubba2019catch22}, \path{igraph==1.0.0} / \path{leidenalg==0.12.0} \citep{traag2019leiden}, \path{numpy==2.4.6}, \path{scipy==1.17.1}, and \path{numba==0.65.1}. Hardware: \texttt{AMD Ryzen 7 7700} ($8$ physical cores / $16$ SMT threads), $30\text{ GiB}$ RAM ($+59\text{ GiB}$ swap), NVMe storage; GPU is unused in Phases~1--4. Every run executes in an isolated subprocess with \path{OPENBLAS_NUM_THREADS=1}, \path{OMP_NUM_THREADS=1}, \path{MKL_NUM_THREADS=1}, \path{NUMBA_NUM_THREADS=1}, and \path{threadpoolctl.threadpool_limits(1)}, under the symmetric two-pass timeout policy (Pass~1: $600\text{ s}$; Pass~2 retry and cap: $7{,}200\text{ s}$).
+
+% ============================================================================
+\section{Per-Dataset \holdout\ Breakdown, Verbatim Failure Analysis, and External Validation}\label{app:holdout3}
+
+\Cref{tab:app-holdout3-perds} reports the complete per-dataset breakdown of frozen \distlag\ (tag \path{v0.4.1-paper-freeze}) across all $12$ unseen real datasets in \holdout\ (complementing the aggregated summary in \cref{tab:holdout3,fig:holdout3-uea-cd,fig:holdout3-real-ranks}). \Cref{tab:app-holdout3-failures} logs verbatim all largest losses and failure regimes recorded in \path{master_results.json} (\path{studies["holdout3_verification"]}).
+
+\begin{table}[htbp]
+\centering
+\caption{Complete per-dataset \holdout\ breakdown for frozen \distlag\ (\texttt{v0.4.1-paper-freeze}, commit \texttt{c384a42}). Clean ($0\%$ BG) and Scale-Stress ($10^u, u \sim \mathcal{U}[-2,2]$, \texttt{SCALE\_SEED\_HOLDOUT3=904}) report $\aristr$ ($\uparrow$); $+30\%$ background regimes (\ood: coherent external donors; \iaaft: unstructured phase-randomized surrogates; \emph{Singletons}: unique $\le 1$/class donor outliers) report 3-seed medians (seeds $[901,902,903]$) of singletonized $\arial$ ($\uparrow$), explicit-$\labbg$ $\bgfone$ ($\uparrow$), and $\bgleak$ ($\downarrow$, true BG in signal clusters).}
+\label{tab:app-holdout3-perds}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrrrrcc|ccc|ccc|ccc@{}}
+\toprule
+& & & & & & \textbf{Clean} & \textbf{Scale} &
+\multicolumn{3}{c|}{\textbf{$+30\%$ \ood}} &
+\multicolumn{3}{c|}{\textbf{$+30\%$ \iaaft}} &
+\multicolumn{3}{c@{}}{\textbf{$+30\%$ Singletons}} \\
+\cmidrule(lr){9-11}\cmidrule(lr){12-14}\cmidrule(l){15-17}
+\textbf{Arch.} & \textbf{Dataset} & \textbf{$N$} & \textbf{$T$} & \textbf{$D$} & \textbf{$K$} & \textbf{$\aristr$} & \textbf{$\aristr$} &
+\textbf{$\arial$} & \textbf{BG-F$_1$} & \textbf{Leak} &
+\textbf{$\arial$} & \textbf{BG-F$_1$} & \textbf{Leak} &
+\textbf{$\arial$} & \textbf{BG-F$_1$} & \textbf{Leak} \\
+\midrule
+UEA & \texttt{Epilepsy}              & 275   & 206   & 3  & 4  & 0.4935 & 0.4846 & 0.1234 & 0.0101 & 0.7966 & 0.2836 & 0.1304 & 0.7627 & 0.2351 & 0.2878 & 0.4615 \\
+UEA & \texttt{ERing}                 & 300   & 65    & 4  & 6  & 0.9761 & 0.9761 & 0.5082 & 0.0000 & 0.8372 & 0.6213 & 0.8043 & 0.0233 & 0.5793 & 0.2453 & 0.6000 \\
+UEA & \texttt{LSST}                  & 4,925 & 36    & 6  & 14 & 0.0019 & 0.0019 & 0.0011 & 0.4682 & 0.0047 & 0.0386 & 0.4964 & 0.0133 & 0.0641 & 0.0255 & 0.1077 \\
+UEA & \texttt{HandMovementDirection} & 234   & 400   & 10 & 4  & -0.0058 & -0.0058 & 0.2492 & 0.3471 & 0.3500 & 0.0370 & 0.3553 & 0.1600 & 0.1705 & 0.1159 & 0.7538 \\
+UEA & \texttt{FingerMovements}       & 416   & 50    & 28 & 2  & 0.0010 & -0.0007 & 0.4859 & 0.0222 & 0.3427 & 0.1756 & 0.0000 & 0.0000 & 0.1092 & 0.0000 & 0.0000 \\
+UEA & \texttt{Heartbeat}             & 409   & 405   & 61 & 2  & -0.0070 & -0.0070 & 0.4616 & 0.0000 & 1.0000 & 0.1140 & 0.0518 & 0.1829 & 0.3981 & 0.0000 & 1.0000 \\
+\midrule
+UCR & \texttt{MedicalImages}         & 1,141 & 99    & 1  & 10 & 0.0259 & --     & 0.0020 & 0.1257 & 0.8446 & 0.0228 & 0.5502 & 0.1207 & 0.0196 & 0.1123 & 0.2128 \\
+UCR & \texttt{ChlorineConcentration} & 4,307 & 166   & 1  & 3  & 0.0063 & --     & -0.0084 & 0.1866 & 0.7839 & -0.0275 & 0.4947 & 0.4664 & 0.0058 & 0.0397 & 0.5532 \\
+UCR & \texttt{Ham}                   & 214   & 431   & 1  & 2  & -0.0042 & --    & 0.4716 & 0.2963 & 0.8261 & 0.4608 & 0.8344 & 0.1522 & 0.3649 & 0.4068 & 0.5319 \\
+UCR & \texttt{Fish}                  & 350   & 463   & 1  & 7  & 0.4421 & --     & 0.1835 & 0.0892 & 0.9067 & 0.3774 & 0.4828 & 0.3933 & 0.3486 & 0.1627 & 0.5957 \\
+UCR & \texttt{Earthquakes}           & 461   & 512   & 1  & 2  & -0.0134 & --    & 0.0699 & 0.1681 & 0.8788 & -0.0393 & 0.0000 & 0.8131 & 0.0079 & 0.1667 & 0.5106 \\
+UCR & \texttt{Haptics}               & 463   & 1,092 & 1  & 5  & 0.0558 & --     & 0.1931 & 0.2308 & 0.8232 & 0.1902 & 0.0474 & 0.8182 & 0.0893 & 0.4771 & 0.4468 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Verbatim \holdout\ failure and low-ARI audit from \texttt{master\_results.json}: all $13$ real-dataset losses where frozen \distlag\ trailed the best comparator by $\Delta < -0.10$ across clean ($\aristr$) and $+30\%$ background (\ood\ coherent external donors, \iaaft\ unstructured surrogates, unique $\le 1$/class \texttt{singletons}; singletonized $\arial$), plus synthetic distractor low-ARI regimes and non-OK timeout records.}
+\label{tab:app-holdout3-failures}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llllrrrl@{}}
+\toprule
+\textbf{Arch.} & \textbf{Dataset} & \textbf{Regime} & \textbf{Metric} & \textbf{Frozen \distlag} & \textbf{Best Comparator} & \textbf{$\Delta$} & \textbf{Primary Cause} \\
+\midrule
+UCR & \texttt{Earthquakes}           & \ood\        & $\arial$  & 0.0699  & \texttt{catch22\_hdbscan} (0.6198) & $-0.5500$ & $D=1$ structured \ood\ leak \\
+UEA & \texttt{Epilepsy}              & \ood\        & $\arial$  & 0.1234  & \texttt{knn\_leiden} (0.5300)      & $-0.4067$ & Coherent donor block (\texttt{Blink}) \\
+UCR & \texttt{Earthquakes}           & singletons   & $\arial$  & 0.0079  & \texttt{kshape} (0.3695)           & $-0.3616$ & $D=1$ weak class density \\
+UCR & \texttt{ChlorineConcentration} & \ood\        & $\arial$  & $-0.0084$ & \texttt{kasba} (0.3268)          & $-0.3352$ & $D=1$ large-$N$ over-merge \\
+UEA & \texttt{Epilepsy}              & singletons   & $\arial$  & 0.2351  & \texttt{knn\_leiden} (0.5552)      & $-0.3201$ & Conservative \plscan\ split \\
+UCR & \texttt{ChlorineConcentration} & \iaaft\      & $\arial$  & $-0.0275$ & \texttt{kmeans\_znorm} (0.2894)  & $-0.3170$ & $D=1$ large-$N$ over-merge \\
+UEA & \texttt{ERing}                 & singletons   & $\arial$  & 0.5793  & \texttt{knn\_leiden} (0.8488)      & $-0.2695$ & Singleton leakage ($0.600$) \\
+UCR & \texttt{MedicalImages}         & \ood\        & $\arial$  & 0.0020  & \texttt{kasba} (0.2145)            & $-0.2125$ & $D=1$ \plscan\ dist vs.\ \disco \\
+UEA & \texttt{ERing}                 & \ood\        & $\arial$  & 0.5082  & \texttt{knn\_leiden} (0.7059)      & $-0.1977$ & Coherent donor block (\texttt{Blink}) \\
+UEA & \texttt{FingerMovements}       & singletons   & $\arial$  & 0.1092  & \texttt{kshape} (0.2721)           & $-0.1629$ & High-$D$ ($D=28$) abstention \\
+UEA & \texttt{Epilepsy}              & clean        & $\aristr$ & 0.4935  & \texttt{knn\_leiden} (0.6458)      & $-0.1523$ & Stage-1 merge vs.\ modularity \\
+UCR & \texttt{MedicalImages}         & \iaaft\      & $\arial$  & 0.0228  & \texttt{catch22\_hdbscan} (0.1642) & $-0.1414$ & $D=1$ \plscan\ dist over-merge \\
+UEA & \texttt{LSST}                  & \ood\        & $\arial$  & 0.0011  & \texttt{kshape} (0.1249)           & $-0.1238$ & Short $T=36$, $14$ noisy classes \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\linewidth}\scriptsize
+\textbf{Synthetic \holdout\ low-ARI cases ($\text{ARI} < 0.50$, 8/33 scenarios):} exclusively \texttt{D-sweep/distractor} ($1$ signal + $D{-}1$ independent distractors): $D=2$ ($0.1716$ bg / $0.1820$ nobg), $D=4$ ($0.0358$ / $0.0001$), $D=8$ ($0.0302$ / $0.0000$), and $D=16$ ($0.0290$ / $0.0000$).\\
+\textbf{Non-OK \holdout\ records ($8/2{,}712$, $0$ errors):} all $8$ are \kasba\ timeouts ($>7{,}200\text{ s}$): \texttt{Heartbeat} (clean, \ood, \iaaft, singletons) and \texttt{Haptics} (clean, \ood, \iaaft, singletons).
+\end{minipage}
+\end{table}
+
+\paragraph{External \texttt{tsml-eval} sanity cross-check (Phase~3.3).}
+To rule out data-loading, normalization, or baseline-wrapper bugs, \cref{tab:app-tsml} compares our single-seed (\texttt{seed=0}) \texttt{oracle\_k} runs on \texttt{UCR\_PUBLIC} against the published 10-seed reference averages of \texttt{tsml-eval} (\texttt{kasba-clustering-2026}; \citealp{holder2026kasba}). Across all $33$--$34$ paired datasets, our wrappers match \texttt{tsml-eval} with Pearson $r = 0.9528$--$0.9890$, $\text{MAE} = 0.0197$--$0.0432$, and near-zero mean bias ($-0.0053$ to $+0.0052$).
+
+\begin{table}[htbp]
+\centering
+\caption{External sanity cross-check of our \texttt{oracle\_k} (\texttt{seed=0}) wrappers against published 10-seed \texttt{tsml-eval} (\texttt{kasba-clustering-2026}) means on \texttt{UCR\_PUBLIC}, plus the four historical anchor datasets.}
+\label{tab:app-tsml}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\multicolumn{7}{@{}l@{}}{\textbf{(a) Full \texttt{UCR\_PUBLIC} Agreement Summary (\texttt{benchmarks/ucr\_representative}, Phase 3.3)}} \\
+\midrule
+\textbf{Method (\texttt{oracle\_k})} & \textbf{Paired} & \textbf{Pearson $r$ ($p$)} & \textbf{MAE} & \textbf{Mean Bias} & \textbf{Med.\ Ours} & \textbf{Med.\ \texttt{tsml}} \\
+\midrule
+\kasba\  & 33/34 & 0.9528 ($1.33 \times 10^{-17}$) & 0.0432 & $-0.0053$ & 0.2215 & 0.2205 \\
+\kshape\ & 34/34 & 0.9778 ($2.72 \times 10^{-23}$) & 0.0380 & $+0.0010$ & 0.1998 & 0.2287 \\
+\kmeans\ & 34/34 & 0.9890 ($3.84 \times 10^{-28}$) & 0.0197 & $+0.0052$ & 0.1852 & 0.1866 \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textbf{(b) Four Anchor Datasets ($\aristr$: Ours vs.\ \texttt{tsml-eval}, and \distlag\ \texttt{unknown\_k} for reference)}} \\
+\midrule
+\textbf{Dataset} & \textbf{Our \kasba} & \textbf{\texttt{tsml} \kasba} & \textbf{Our \kshape} & \textbf{\texttt{tsml} \kshape} & \textbf{Our \kmeans\ / \texttt{tsml}} & \textbf{\distlag\ (unk-$k$)} \\
+\midrule
+\texttt{ACSF1}     & 0.2154  & 0.2205  & 0.1379  & 0.1463  & 0.1335 / 0.1666 & 0.0968 \\
+\texttt{OSULeaf}   & 0.2486  & 0.1828  & 0.3639  & 0.2620  & 0.1671 / 0.1454 & 0.2891 \\
+\texttt{ArrowHead} & 0.2340  & 0.2055  & 0.1977  & 0.1928  & 0.2204 / 0.1964 & 0.3214 \\
+\texttt{GunPoint}  & $-0.0049$ & $-0.0049$ & $-0.0025$ & $-0.0051$ & $-0.0051$ / $-0.0051$ & 0.2163 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Supplementary UCR Critical Difference diagrams (Phase~3.3).}
+\Cref{fig:cd-ucr-clean,fig:cd-ucr-ood} show the remaining two strict zero-timeout UCR Critical Difference diagrams complementing the main-text Critical Difference diagrams (\cref{fig:cd-uea-clean,fig:cd-uea-iaaft,fig:cd-uea-singletons,fig:cd-ucr-iaaft}): UCR Clean \texttt{unknown\_k} ($N=27$, Friedman $p=0.0019$) and UCR $+30\%$ \ood\ ($N=23$, $p=0.0499$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig7a_cd_ucr_clean.pdf}
+  \caption{Supplementary Wilcoxon--Holm Critical Difference diagram ($\alpha=0.05$, strict zero-timeout intersection, $N=27$, Friedman $p=0.0019$) comparing $6$ label-free \texttt{unknown\_k} methods (no ground-truth $K$ supplied) on clean, background-free univariate ($D=1$) UCR panels ($0\%$ background, scored by strict $\aristr$ $\uparrow$). \emph{How to read:} lower average rank (further left) is better, and thick horizontal bars join statistically indistinguishable methods under pairwise Wilcoxon--Holm testing. \emph{Takeaway:} \distlag\ (\texttt{dist}, $2.67$) and \distlag\ (\texttt{size}, $3.11$) occupy the top two positions, ahead of \catchtt+\plscan\ ($3.22$), \kshape\ ($3.48$), \kasba\ ($3.85$), and \kmeans\ ($4.67$).}
+  \label{fig:cd-ucr-clean}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig7b_cd_ucr_ood.pdf}
+  \caption{Supplementary Wilcoxon--Holm Critical Difference diagram ($\alpha=0.05$, strict zero-timeout intersection, $N=23$, Friedman $p=0.0499$) comparing $6$ label-free \texttt{unknown\_k} methods on univariate ($D=1$) UCR panels contaminated with $+30\%$ \ood\ (coherent Out-of-Distribution external-donor series, z-matched), scored by singletonized $\arial$ ($\uparrow$). \emph{How to read:} lower average rank (further left) is better, and thick horizontal bars connect methods not significantly different under pairwise Wilcoxon--Holm testing. \emph{Takeaway:} \distlag\ (\texttt{LR}) retains the best average rank ($3.04$) ahead of \kmeans\ ($3.13$), \kshape\ ($3.17$), \catchtt+\hdbscan\ ($3.48$), \kasba\ ($3.57$), and \catchtt+\plscan\ ($4.61$), despite the high leakage induced by coherent donor clusters.}
+  \label{fig:cd-ucr-ood}
+\end{figure}
+
+\paragraph{Optional real-panel unavailability note (Phase~3.5).}
+Per \texttt{PROTOCOL.md} \S~2, three optional external panels considered alongside S\&P~500 and BDG2---\texttt{Berka} (relational database / Kaggle mirror), \texttt{Rossmann} (uncached external GitHub/Kaggle mirror), and \texttt{Low Carbon London} (London Datastore archive requiring external download)---were not hosted on open unauthenticated raw endpoints and were not pre-cached locally; all three are logged explicitly as \texttt{status="unavailable"} in \path{benchmarks/real_panels/results/metrics.json} and \path{paper/data/master_results.json} without workarounds.
+
+% ============================================================================
+\section{Reproducibility Checklist and Artifact Provenance}\label{app:repro}
+
+Every numerical entry, table, and vector PDF figure in this manuscript is generated programmatically from \path{paper/data/master_results.json}, which is audited directly from per-study \path{results/metrics.json} and \path{results/summary.csv} artifacts (SHA-256 checksummed, executed companion \path{demo.ipynb} notebooks verified with zero tracebacks). \Cref{tab:app-manifest} summarizes audited run counts across all $12$ studies.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 12-study audited execution manifest from \texttt{paper/data/master\_results.json} (\texttt{mode="complete\_12\_of\_12"}, \texttt{n\_errors=0}, \texttt{holdout3\_leakage\_detected=false}; all $5$ experiment-layout validator groups exit \texttt{OK}).}
+\label{tab:app-manifest}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}cllrrrr@{}}
+\toprule
+\textbf{Phase} & \textbf{Study Directory} & \textbf{Split} & \textbf{Completed / Total} & \textbf{Timeout ($\le 7{,}200\text{ s}$)} & \textbf{Error} & \textbf{Max Ok (s)} \\
+\midrule
+2.1 & \texttt{benchmarks/synthetic\_v04\_core}                         & \texttt{dev}      & 1,750 / 1,750$^\dagger$ & 0   & 0 & 265.2 \\
+2.2 & \texttt{experiments/mechanisms/stress\_imbalance\_and\_shifts}     & \texttt{dev}      & 565 / 565     & 0   & 0 & 542.9 \\
+2.3 & \texttt{experiments/autocalibration/plscan\_vs\_dbcv\_disco}       & \texttt{dev}      & 1,810 / 1,810 & 0   & 0 & 105.8 \\
+2.4 & \texttt{experiments/ablations/component\_and\_fusion\_ablation}    & \texttt{public}   & 817 / 817     & 0   & 0 & 21.1 \\
+2.5 & \texttt{experiments/ablations/risk\_coverage\_abstention}          & \texttt{mixed}$^*$& 896 / 896     & 0   & 0 & 50.9 \\
+2.6 & \texttt{experiments/scalability/runtime\_memory\_and\_approx\_ecdf}& \texttt{dev}      & 52 / 54       & 2   & 0 & 928.2 \\
+3.1 & \texttt{benchmarks/uea\_clean}                                     & \texttt{public}   & 309 / 354     & 45  & 0 & 6,143.3 \\
+3.2 & \texttt{benchmarks/uea\_with\_background}                          & \texttt{public}   & 2,684 / 2,730 & 46  & 0 & 7,092.3 \\
+3.3 & \texttt{benchmarks/ucr\_representative}                            & \texttt{public}   & 1,255 / 1,292 & 37  & 0 & 7,130.1 \\
+3.4 & \texttt{experiments/mechanisms/high\_d\_background\_collapse\_real}& \texttt{public}   & 504 / 504     & 0   & 0 & 469.4 \\
+3.5 & \texttt{benchmarks/real\_panels}                                   & \texttt{public}   & 120 / 124     & 4   & 0 & 4,259.4 \\
+4.1 & \texttt{experiments/autocalibration/holdout3\_verification}        & \texttt{holdout3} & 2,704 / 2,712 & 8   & 0 & 7,079.1 \\
+\midrule
+\textbf{Total} & \textbf{12 / 12 studies audited} & -- & \textbf{13,466 / 13,608} & \textbf{142} & \textbf{0} & \textbf{7,130.1} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\linewidth}\scriptsize
+$^*$Study 2.5 evaluates \texttt{dev} synthetic + \texttt{public} real panels strictly outside \holdout. $^\dagger$The raw archive for Study~2.1 includes an additional 250-run fixed-threshold reference alongside the 6 architectures ($1{,}500$ runs) tabulated in \cref{tab:synthetic-v04}. All $142$ timeouts respect the symmetric $7{,}200\text{ s}$ single-core cap (\texttt{apply\_timeout\_cap}); $0$ records exceed $7{,}200\text{ s}$ and $0$ runtime errors occurred.
+\end{minipage}
+\end{table}
+
+\paragraph{End-to-end verification and paper rebuild commands.}
+Complete step-by-step commands for re-running all $12$ studies from scratch are documented in \path{REPRODUCE.md} at \codeurl\ (frozen code/protocol tag \freezetag, commit \texttt{c384a42}). To set up the locked environment, run bit-exact package tests, re-audit all $12$ studies, regenerate all $9$ LaTeX tables and $14$ vector PDF figures, and compile \path{paper/main.pdf} with zero errors and zero unresolved references or citations:
+\begin{verbatim}
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+       MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+git checkout v0.4.1-paper-freeze
+python3.13 -m venv .venv
+.venv/bin/pip install -r benchmarks/env_versions.txt
+.venv/bin/pip install --no-deps -e .
+.venv/bin/pytest distfuse/tests
+.venv/bin/python paper/scripts/audit_numbers.py
+.venv/bin/python paper/scripts/build_figures.py
+make -C paper && make -C paper check
+\end{verbatim}
